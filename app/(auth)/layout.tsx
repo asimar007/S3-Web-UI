@@ -23,7 +23,7 @@ export default async function AuthLayout({
   return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-6 px-4 py-10">
       <Brand href="/" />
-      <div className="w-full max-w-[400px]">
+      <div className="w-full max-w-[420px]">
         <AuthPanel>{children}</AuthPanel>
       </div>
       <Link

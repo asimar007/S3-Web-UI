@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { UserButton } from "@clerk/nextjs";
+import { AccountMenu } from "@/components/account-menu";
 import Link from "next/link";
 import { authRoutes, dashboardPath } from "@/lib/routes";
 import { Globe, Loader2, Menu, Settings, X } from "lucide-react";
@@ -151,9 +151,7 @@ function AccountNav() {
             </Button>
           </>
         )}
-        <UserButton
-          appearance={{ elements: { avatarBox: "size-8 grayscale" } }}
-        />
+        <AccountMenu />
       </div>
       <CredentialEditModal
         isOpen={isEditModalOpen}

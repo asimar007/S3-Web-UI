@@ -1,15 +1,7 @@
-import { SignUp } from "@clerk/nextjs";
-import { authRoutes } from "@/lib/routes";
-import { authAppearance } from "../../appearance";
+import { AuthForm } from "../../auth-form";
 
 export const metadata = { title: "Sign up" };
 
 export default function SignupPage() {
-  return (
-    <SignUp
-      appearance={authAppearance}
-      routing="path"
-      path={authRoutes.signUpUrl}
-    />
-  );
+  return <AuthForm mode="signup" />;
 }

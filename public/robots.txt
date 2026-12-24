@@ -5,6 +5,8 @@ Allow: /
 Disallow: /api/
 Disallow: /login
 Disallow: /signup
+Disallow: /forgot-password
+Disallow: /sso-callback
 Disallow: /dashboard
 
 # Sitemap location

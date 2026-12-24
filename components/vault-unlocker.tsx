@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useEffect, useState } from "react";
+import { VaultLogout } from "@/components/account-menu";
 import { useVault } from "@/components/vault-provider";
 import { Lock, ShieldX } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -116,6 +117,7 @@ export default function VaultUnlocker() {
         <p className="text-[13px] text-muted-foreground">
           Your PIN stays in this browser tab.
         </p>
+        <VaultLogout />
       </form>
     </div>
   );

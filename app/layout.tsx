@@ -20,17 +20,6 @@ export default function RootLayout({
       signInFallbackRedirectUrl={dashboardPath}
       signUpFallbackRedirectUrl={dashboardPath}
       afterSignOutUrl="/"
-      localization={{
-        signIn: {
-          start: { title: "Log in", subtitle: "Welcome back to S3 Buddy." },
-        },
-        signUp: {
-          start: {
-            title: "Create your account",
-            subtitle: "Get started with S3 Buddy.",
-          },
-        },
-      }}
       appearance={{
         cssLayerName: "components",
         variables: {
@@ -38,10 +27,6 @@ export default function RootLayout({
           colorText: "#171717",
           borderRadius: "6px",
           fontFamily: "var(--font-geist-sans), sans-serif",
-        },
-        elements: {
-          cardBox: "shadow-none border",
-          userButtonPopoverCard: "shadow-none border",
         },
       }}
     >

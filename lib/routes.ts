@@ -4,3 +4,5 @@ export const authRoutes = {
 } as const;
 
 export const dashboardPath = "/dashboard";
+export const forgotPasswordPath = "/forgot-password";
+export const oauthCallbackPath = "/sso-callback";
