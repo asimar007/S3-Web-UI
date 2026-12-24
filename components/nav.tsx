@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Brand } from "@/components/brand";
+import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu } from "radix-ui";
 import CredentialEditModal from "@/components/credential-edit-modal";
@@ -54,6 +55,7 @@ function LandingNav() {
         </Button>
       </div>
       <div className="ml-auto flex items-center gap-2">
+        <AnimatedThemeToggler />
         <Button
           asChild
           variant="outline"
@@ -134,6 +136,7 @@ function AccountNav() {
         </div>
       )}
       <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+        <AnimatedThemeToggler />
         {credentials && (
           <>
             <Button

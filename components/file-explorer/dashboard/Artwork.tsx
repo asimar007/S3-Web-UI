@@ -22,19 +22,19 @@ export function Artwork({
     >
       <defs>
         <pattern id={grid} width="10" height="10" patternUnits="userSpaceOnUse">
-          <circle cx="5" cy="5" r=".7" fill="#d4d4d4" />
+          <circle cx="5" cy="5" r=".7" fill="var(--faint)" opacity=".65" />
         </pattern>
         <clipPath id={lip}>
           <ellipse cx="150" cy="50" rx="48" ry="15" />
         </clipPath>
       </defs>
       <rect x="18" y="10" width="264" height="140" fill={`url(#${grid})`} />
-      <path d="M30 80H270M150 8V152" stroke="#b9b9b9" strokeDasharray="2 4" />
+      <path d="M30 80H270M150 8V152" stroke="var(--faint)" strokeDasharray="2 4" />
       <path
         d="M31 25h8m-4-4v8M261 25h8m-4-4v8M31 135h8m-4-4v8M261 135h8m-4-4v8"
         stroke="#8f8f8f"
       />
-      <g stroke="currentColor" strokeLinejoin="round" fill="white">
+      <g stroke="currentColor" strokeLinejoin="round" fill="var(--card)">
         {locked ? (
           <>
             <path
@@ -88,7 +88,7 @@ export function Artwork({
             <path
               d="M150 77l-12 20h24Z"
               fill="currentColor"
-              stroke="white"
+              stroke="var(--card)"
               strokeWidth="3"
             />
           </>
@@ -136,7 +136,7 @@ export function Artwork({
               x="140"
               y="114"
               textAnchor="middle"
-              fill="white"
+              fill="var(--card)"
               stroke="none"
               className="font-mono text-[13px]"
             >

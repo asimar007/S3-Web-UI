@@ -46,7 +46,7 @@ function FolderIcon({ open }: { open: boolean }) {
       aria-hidden="true"
     >
       <path d="M1 5a2 2 0 0 1 2-2h6l2.4 2.5H21a2 2 0 0 1 2 2V17H1Z" />
-      <path d="M2 8h20" stroke="white" strokeWidth="2" />
+      <path d="M2 8h20" stroke="var(--card)" strokeWidth="2" />
       <path
         d={
           open

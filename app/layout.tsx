@@ -9,6 +9,10 @@ import "./globals.css";
 
 export const metadata = siteMetadata;
 
+// Runs before the first paint, so a dark page never flashes white.
+const themeScript = `try{var t=localStorage.getItem("theme")}catch(e){}
+if(t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches)document.documentElement.classList.add("dark")`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -30,7 +34,10 @@ export default function RootLayout({
         },
       }}
     >
-      <html lang="en">
+      <html lang="en" suppressHydrationWarning>
+        <head>
+          <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        </head>
         <body
           className={`${GeistSans.variable} ${GeistMono.variable} font-sans antialiased`}
         >
@@ -41,7 +48,17 @@ export default function RootLayout({
           <VaultProvider>
             <div className="min-h-screen w-full bg-background">{children}</div>
             <Toaster
-              toastOptions={{ style: { boxShadow: "none", borderRadius: 6 } }}
+              style={
+                {
+                  "--normal-bg": "var(--card)",
+                  "--normal-text": "var(--foreground)",
+                  "--normal-border": "var(--border)",
+                } as React.CSSProperties
+              }
+              toastOptions={{
+                style: { boxShadow: "none", borderRadius: 6 },
+                classNames: { description: "text-muted-foreground!" },
+              }}
             />
           </VaultProvider>
         </body>

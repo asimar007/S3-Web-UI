@@ -61,7 +61,7 @@ export function HeroSection() {
         <section className="grid items-center gap-6 pt-14 pb-10 md:grid-cols-2 md:py-16 lg:py-20">
           <div>
             <p className="stamp mb-5 flex items-center gap-2 text-muted-foreground">
-              <span className="size-2 bg-black [clip-path:polygon(50%_0,100%_100%,0_100%)]" />
+              <span className="size-2 bg-foreground [clip-path:polygon(50%_0,100%_100%,0_100%)]" />
               Open source S3 file manager
             </p>
             <h1 className="text-[clamp(42px,5.5vw,64px)] leading-none font-[450] tracking-[-.06em]">

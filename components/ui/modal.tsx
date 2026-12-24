@@ -21,7 +21,7 @@ export function Modal({ title, onClose, children, className }: ModalProps) {
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 grid overflow-y-auto bg-foreground/20 p-4 backdrop-blur-sm">
+        <Dialog.Overlay className="fixed inset-0 z-50 grid overflow-y-auto bg-foreground/20 p-4 dark:bg-black/60 backdrop-blur-sm">
           <Dialog.Content
             aria-describedby={undefined}
             className={cn("relative m-auto w-full max-w-md", className)}

@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+@custom-variant dark (&:is(.dark *));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -26,8 +28,8 @@
   --radius-sm: 2px;
   --radius-md: 6px;
   --radius-lg: 6px;
-  --color-charcoal: #4d4d4d;
-  --color-terminal-green: #297a3a;
+  --color-charcoal: var(--charcoal);
+  --color-faint: var(--faint);
 }
 
 :root {
@@ -51,6 +53,38 @@
   --border: #ebebeb;
   --input: #dedede;
   --ring: #666;
+  --charcoal: #4d4d4d;
+  --faint: #bdbdbd;
+  --panel-edge: rgb(0 0 0 / 8%);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  --card: #141414;
+  --secondary: #1f1f1f;
+  --muted-foreground: #a1a1a1;
+  --accent: #292929;
+  --border: #292929;
+  --input: #3d3d3d;
+  --ring: #a1a1a1;
+  --charcoal: #c4c4c4;
+  --faint: #5c5c5c;
+  --panel-edge: rgb(255 255 255 / 12%);
+}
+
+/* Theme toggle: the new theme grows out of the button. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-theme-transition]::view-transition-group(root) {
+  animation-duration: 400ms;
+}
+html[data-theme-transition]::view-transition-new(root) {
+  clip-path: var(--theme-clip-from);
 }
 
 @utility page-width {
@@ -64,7 +98,7 @@
   background: var(--card);
   border-radius: 6px;
   box-shadow:
-    0 0 0 1px rgb(0 0 0 / 8%),
+    0 0 0 1px var(--panel-edge),
     0 0 0 2px var(--background);
 }
 

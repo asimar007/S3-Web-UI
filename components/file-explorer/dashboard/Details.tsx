@@ -56,7 +56,7 @@ function ListingSummary({ items }: { items: Item[] }) {
         {folders > 0 && (
           <span className="bg-foreground" style={{ flex: folders }} />
         )}
-        {files > 0 && <span className="bg-[#bdbdbd]" style={{ flex: files }} />}
+        {files > 0 && <span className="bg-faint" style={{ flex: files }} />}
       </div>
       <div className="flex flex-wrap justify-between gap-2 text-[13px] text-charcoal">
         <span className="flex items-center gap-2">
@@ -64,7 +64,7 @@ function ListingSummary({ items }: { items: Item[] }) {
           {folders} {folders === 1 ? "folder" : "folders"}
         </span>
         <span className="flex items-center gap-2">
-          <File size={14} fill="#bdbdbd" stroke="#bdbdbd" />
+          <File size={14} fill="var(--faint)" stroke="var(--faint)" />
           {files} {files === 1 ? "file" : "files"}
         </span>
       </div>

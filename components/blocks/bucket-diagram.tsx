@@ -9,7 +9,7 @@ export function BucketDiagram() {
     >
       <defs>
         <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-          <path d="M40 0H0V40" stroke="#dedede" strokeWidth="1.25" />
+          <path d="M40 0H0V40" stroke="var(--input)" strokeWidth="1.25" />
         </pattern>
         <radialGradient id="fade">
           <stop offset=".42" stopColor="white" />
@@ -55,7 +55,7 @@ export function BucketDiagram() {
         strokeWidth="1.5"
       />
       <path d="M280 157V104" stroke="currentColor" strokeDasharray="3 4" />
-      <path fill="#000" d="M280 43 316 105H244Z" />
+      <path fill="currentColor" d="M280 43 316 105H244Z" />
 
       <g stroke="currentColor">
         <path strokeDasharray="3 4" d="M80 146V240H166M394 240H480V146" />
