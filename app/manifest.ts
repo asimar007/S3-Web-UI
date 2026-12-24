@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Modern, secure AWS S3 file manager with enterprise-grade security",
     start_url: "/",
     display: "standalone",
-    background_color: "#000000",
-    theme_color: "#000000",
+    background_color: "#fafafa",
+    theme_color: "#fafafa",
     icons: [
       {
         src: "/favicon.ico",

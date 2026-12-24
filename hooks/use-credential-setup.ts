@@ -39,7 +39,7 @@ export function useCredentialSetup({
 
     // Validation
     if (vaultPassword !== confirmVaultPassword) {
-      setError("Vault passwords do not match");
+      setError("Vault PINs do not match");
       setLoading(false);
       return;
     }

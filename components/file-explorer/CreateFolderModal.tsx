@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,8 +10,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { FolderPlus, X } from "lucide-react";
-import { useEscapeKey } from "@/hooks/use-escape-key";
+
+import { Modal } from "@/components/ui/modal";
 
 interface CreateFolderModalProps {
   isOpen: boolean;
@@ -42,7 +42,7 @@ export default function CreateFolderModal({
     }
 
     if (folderName.trim().length > 50) {
-      setError("Folder name must be less than 50 characters");
+      setError("Folder name must be 50 characters or fewer");
       return;
     }
 
@@ -51,36 +51,21 @@ export default function CreateFolderModal({
     onClose();
   };
 
-  const handleClose = useCallback(() => {
+  const handleClose = () => {
     setFolderName("");
     setError(null);
     onClose();
-  }, [onClose]);
-
-  useEscapeKey(isOpen, handleClose);
+  };
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center z-50 p-4 bg-background/80 backdrop-blur-sm">
-      <Card className="relative z-20 w-full max-w-md shadow-2xl border bg-background/95 backdrop-blur-lg">
+    <Modal title="New folder" onClose={handleClose}>
+      <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center gap-2 text-foreground">
-              <FolderPlus className="w-5 h-5 text-primary" />
-              Create New Folder
-            </CardTitle>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleClose}
-              className="h-8 w-8 p-0 hover:bg-muted text-muted-foreground hover:text-foreground"
-            >
-              <X className="w-4 h-4" />
-            </Button>
-          </div>
+          <CardTitle>New folder</CardTitle>
           <CardDescription className="text-muted-foreground">
-            Create a new folder in root directory
+            Create a folder at the root of this bucket.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -100,7 +85,6 @@ export default function CreateFolderModal({
                 onChange={(e) => setFolderName(e.target.value)}
                 autoFocus
                 required
-                className="bg-background border-border focus:border-primary text-foreground placeholder:text-muted-foreground"
               />
             </div>
 
@@ -120,12 +104,12 @@ export default function CreateFolderModal({
                 Cancel
               </Button>
               <Button type="submit" className="flex-1">
-                Create Folder
+                Create folder
               </Button>
             </div>
           </form>
         </CardContent>
       </Card>
-    </div>
+    </Modal>
   );
 }

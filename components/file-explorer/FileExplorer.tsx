@@ -4,17 +4,9 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Upload, Loader2, FolderPlus } from "lucide-react";
-import BucketInfo from "./BucketInfo";
-import ConfirmDeleteModal from "./ConfirmDeleteModal";
-import StatsBar from "./StatsBar";
+import { Loader2 } from "lucide-react";
 import { useVault } from "@/components/vault-provider";
-import FileListHeader from "./FileListHeader";
-import FolderItem from "./FolderItem";
-import FileItem from "./FileItem";
-import UploadProgress from "./UploadProgress";
-import EmptyState from "./EmptyState";
-import CreateFolderModal from "./CreateFolderModal";
+import { ExplorerView } from "./ExplorerView";
 import { S3Response } from "./types";
 import { formatFileSize } from "./utils";
 
@@ -34,9 +26,6 @@ export default function FileExplorer() {
   const [downloadingFiles, setDownloadingFiles] = useState<Set<string>>(
     new Set(),
   );
-  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
-  const [isCreateFolderModalOpen, setIsCreateFolderModalOpen] = useState(false);
-
   const { credentials, bucket } = useVault();
 
   useEffect(() => {
@@ -104,7 +93,10 @@ export default function FileExplorer() {
   };
 
   /** Applies a local edit to whichever listing owns `prefix` ("" is the root). */
-  const patchScope = (prefix: string, fn: (scope: S3Response) => S3Response) => {
+  const patchScope = (
+    prefix: string,
+    fn: (scope: S3Response) => S3Response,
+  ) => {
     if (prefix === "") {
       setData(fn);
       return;
@@ -118,7 +110,8 @@ export default function FileExplorer() {
 
   const revalidate = async (prefix: string) => {
     if (prefix === "") await fetchObjects({ silent: true });
-    else if (folderContents.has(prefix)) await fetchFolderContents(prefix, true);
+    else if (folderContents.has(prefix))
+      await fetchFolderContents(prefix, true);
   };
 
   const toggleFolder = async (folderPath: string) => {
@@ -208,21 +201,6 @@ export default function FileExplorer() {
     }
   };
 
-  const triggerFileUpload = (folderPath: string) => {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.multiple = true;
-    input.onchange = (e) => {
-      const files = (e.target as HTMLInputElement).files;
-      if (files) {
-        Array.from(files).forEach((file) => {
-          handleFileUpload(folderPath, file);
-        });
-      }
-    };
-    input.click();
-  };
-
   const handleFileDownload = async (fileKey: string) => {
     if (!credentials) return;
     setDownloadingFiles((prev) => new Set(prev).add(fileKey));
@@ -260,7 +238,6 @@ export default function FileExplorer() {
   const handleFileDelete = async (fileKey: string) => {
     if (!credentials) return;
     const prefix = fileKey.substring(0, fileKey.lastIndexOf("/") + 1);
-    setPendingDelete(null);
     setDeletingFiles((prev) => new Set(prev).add(fileKey));
 
     // Drop the row now; a failed request puts it back via revalidate below.
@@ -370,102 +347,21 @@ export default function FileExplorer() {
   }
 
   return (
-    <div className="w-full p-2 sm:p-4">
-      <div className="mb-4 sm:mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
-          <div className="flex items-center gap-3 min-w-0 flex-1">
-            <BucketInfo bucketInfo={bucket} />
-          </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setIsCreateFolderModalOpen(true)}
-              className="flex items-center gap-2 hover:bg-muted hover:text-foreground transition-colors text-xs sm:text-sm"
-            >
-              <FolderPlus className="h-4 w-4" />
-              Create Folder
-            </Button>
-            <Button
-              type="button"
-              variant="default"
-              size="sm"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                triggerFileUpload("");
-              }}
-              className="flex items-center gap-1 sm:gap-2 shadow-md hover:shadow-lg transition-all text-xs sm:text-sm"
-            >
-              <Upload className="h-3 w-3 sm:h-4 sm:w-4" />
-              <span className="hidden xs:inline">Upload Files</span>
-              <span className="xs:hidden">Upload</span>
-            </Button>
-          </div>
-        </div>
-
-        <StatsBar data={data} uploadingFiles={uploadingFiles} />
-      </div>
-
-      <div className="bg-background/95 backdrop-blur-sm rounded-xl shadow-lg border border-border overflow-hidden">
-        <FileListHeader />
-
-        <div className="divide-y">
-          {data.folders &&
-            data.folders.map((folder) => (
-              <FolderItem
-                key={folder}
-                folder={folder}
-                expandedFolders={expandedFolders}
-                folderContents={folderContents}
-                loadingFolders={loadingFolders}
-                deletingFiles={deletingFiles}
-                downloadingFiles={downloadingFiles}
-                uploadingFiles={uploadingFiles}
-                onToggle={toggleFolder}
-                onUpload={triggerFileUpload}
-                onDownload={handleFileDownload}
-                onDelete={setPendingDelete}
-                getFolderDisplaySize={getFolderDisplaySize}
-              />
-            ))}
-
-          {data.files &&
-            data.files
-              .filter((file) => file.Size > 0)
-              .map((file) => (
-                <FileItem
-                  key={file.Key}
-                  file={file}
-                  onDownload={handleFileDownload}
-                  onDelete={setPendingDelete}
-                  isDeleting={deletingFiles.has(file.Key)}
-                  isDownloading={downloadingFiles.has(file.Key)}
-                />
-              ))}
-
-          <UploadProgress uploadingFiles={uploadingFiles} />
-
-          <EmptyState
-            data={data}
-            uploadingFiles={uploadingFiles}
-            onUpload={() => triggerFileUpload("")}
-          />
-        </div>
-      </div>
-
-      <CreateFolderModal
-        isOpen={isCreateFolderModalOpen}
-        onClose={() => setIsCreateFolderModalOpen(false)}
-        onCreateFolder={handleCreateFolder}
-      />
-
-      <ConfirmDeleteModal
-        fileKey={pendingDelete}
-        onCancel={() => setPendingDelete(null)}
-        onConfirm={() => pendingDelete && handleFileDelete(pendingDelete)}
-      />
-    </div>
+    <ExplorerView
+      bucket={bucket}
+      data={data}
+      expandedFolders={expandedFolders}
+      folderContents={folderContents}
+      loadingFolders={loadingFolders}
+      deletingFiles={deletingFiles}
+      downloadingFiles={downloadingFiles}
+      uploadingFiles={uploadingFiles}
+      onToggle={toggleFolder}
+      onFileUpload={handleFileUpload}
+      onDownload={handleFileDownload}
+      onDelete={handleFileDelete}
+      onCreateFolder={handleCreateFolder}
+      getFolderDisplaySize={getFolderDisplaySize}
+    />
   );
 }

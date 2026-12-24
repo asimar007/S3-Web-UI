@@ -1,412 +1,162 @@
-"use client";
-
-import React from "react";
-import Link from "next/link";
 import {
-  Shield,
-  Cloud,
-  Zap,
-  Upload,
-  Download,
-  Lock,
-  Trash2,
-  FolderOpen,
-  Users,
-  BarChart3,
-  Globe,
+  ArrowRight,
+  ArrowUpDown,
+  FolderTree,
+  Github,
+  KeyRound,
+  Plus,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { AnimatedGroup } from "@/components/ui/animated-group";
-import Image from "next/image";
 import { SignInButton } from "@clerk/nextjs";
-import { HyperText } from "@/components/magicui/hyper-text";
-import { Lens } from "@/components/magicui/lens";
-import { Highlighter } from "@/components/magicui/highlighter";
-
+import { Button } from "@/components/ui/button";
 import NavBar from "@/components/nav";
+import { BucketDiagram } from "./bucket-diagram";
+import { ExplorerDemo } from "./explorer-demo";
 
-const scrollTo = (id: string) => () =>
-  document.getElementById(id)?.scrollIntoView({
-    behavior: "smooth",
-    block: "start",
-  });
-
-const landingMenuItems = [
-  { name: "Features", onClick: scrollTo("features-section") },
-  { name: "Solutions", onClick: scrollTo("solutions-section") },
-  { name: "About", onClick: scrollTo("about-section") },
+const features = [
+  {
+    icon: FolderTree,
+    title: "Browse folders",
+    description:
+      "Expand folders in place to see their files, sizes, and modification dates without losing your place.",
+  },
+  {
+    icon: ArrowUpDown,
+    title: "Transfer files",
+    description:
+      "Upload several files at once or download a file directly from S3 through a temporary link.",
+  },
+  {
+    icon: KeyRound,
+    title: "Unlock with a PIN",
+    description:
+      "Save your AWS keys in an encrypted vault. Enter your four-digit PIN to unlock them in a new tab.",
+  },
 ];
 
-const transitionVariants = {
-  item: {
-    hidden: {
-      opacity: 0,
-      filter: "blur(12px)",
-      y: 12,
-    },
-    visible: {
-      opacity: 1,
-      filter: "blur(0px)",
-      y: 0,
-      transition: {
-        duration: 0.8,
-        ease: [0.16, 1, 0.3, 1] as const,
-      },
-    },
-  },
-};
+const questions = [
+  [
+    "Do I need an AWS account?",
+    "Yes. You’ll need an existing S3 bucket, its region, and an AWS access key pair with permission to use the bucket.",
+  ],
+  [
+    "Where do my files go?",
+    "Your files stay in your own S3 bucket. Your browser transfers them directly to and from Amazon S3. Your usual AWS storage and transfer charges apply.",
+  ],
+  [
+    "How does S3 Buddy use my keys?",
+    "Your browser encrypts your keys with your PIN before saving them. When you use the explorer, your browser sends the unlocked keys to the S3 Buddy server to make requests to AWS.",
+  ],
+  [
+    "Can I switch buckets?",
+    "You can connect one bucket at a time. Choose Edit credentials in the explorer to replace the saved connection.",
+  ],
+];
 
 export function HeroSection() {
   return (
     <>
-      <NavBar homeHref="/" scrollThreshold={50} menuItems={landingMenuItems} />
-      <main className="overflow-hidden">
-        <div
-          aria-hidden
-          className="z-[2] absolute inset-0 pointer-events-none isolate opacity-50 contain-strict hidden lg:block"
-        >
-          <div className="w-[35rem] h-[80rem] -translate-y-[350px] absolute left-0 top-0 -rotate-45 rounded-full bg-[radial-gradient(68.54%_68.72%_at_55.02%_31.46%,hsla(0,0%,85%,.08)_0,hsla(0,0%,55%,.02)_50%,hsla(0,0%,45%,0)_80%)]" />
-          <div className="h-[80rem] absolute left-0 top-0 w-56 -rotate-45 rounded-full bg-[radial-gradient(50%_50%_at_50%_50%,hsla(0,0%,85%,.06)_0,hsla(0,0%,45%,.02)_80%,transparent_100%)] [translate:5%_-50%]" />
-          <div className="h-[80rem] -translate-y-[350px] absolute left-0 top-0 w-56 -rotate-45 bg-[radial-gradient(50%_50%_at_50%_50%,hsla(0,0%,85%,.04)_0,hsla(0,0%,45%,.02)_80%,transparent_100%)]" />
-        </div>
-        <section>
-          <div className="relative pt-24 md:pt-36">
-            <div
-              aria-hidden
-              className="absolute inset-0 -z-10 size-full [background:radial-gradient(125%_125%_at_50%_100%,transparent_0%,var(--background)_75%)]"
-            />
-            <div className="mx-auto max-w-7xl px-6">
-              <div className="text-center sm:mx-auto lg:mr-auto lg:mt-0">
-                <AnimatedGroup variants={{ item: transitionVariants.item }}>
-                  <h1 className="mt-8 max-w-4xl mx-auto text-balance text-6xl md:text-7xl lg:mt-16 xl:text-[5.25rem]">
-                    S3 File Explorer
-                  </h1>
-                  <p className="mx-auto mt-8 max-w-2xl text-balance text-lg">
-                    Skip the{" "}
-                    <Highlighter action="highlight" color="#FF9800">
-                      clunky AWS Console
-                    </Highlighter>{" "}
-                    — manage your S3 buckets with a{" "}
-                    <Highlighter action="underline" color="#10B981">
-                      clean, intuitive dashboard
-                    </Highlighter>{" "}
-                    designed for speed and productivity.
-                  </p>
-                </AnimatedGroup>
-
-                <AnimatedGroup
-                  variants={{
-                    container: {
-                      visible: {
-                        transition: {
-                          staggerChildren: 0.05,
-                          delayChildren: 0.75,
-                        },
-                      },
-                    },
-                    item: transitionVariants.item,
-                  }}
-                  className="mt-12 flex flex-col items-center justify-center gap-2 md:flex-row"
+      <NavBar landing />
+      <main className="page-width">
+        <section className="grid items-center gap-6 pt-14 pb-10 md:grid-cols-2 md:py-16 lg:py-20">
+          <div>
+            <p className="stamp mb-5 flex items-center gap-2 text-muted-foreground">
+              <span className="size-2 bg-black [clip-path:polygon(50%_0,100%_100%,0_100%)]" />
+              Open source S3 file manager
+            </p>
+            <h1 className="text-[clamp(42px,5.5vw,64px)] leading-none font-[450] tracking-[-.06em]">
+              Your S3 bucket,
+              <br />
+              simplified.
+            </h1>
+            <p className="mt-6 max-w-[420px] text-base leading-6 text-charcoal">
+              Browse, upload, and organize files in your Amazon S3 bucket
+              without opening the AWS Console.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-2 sm:gap-3">
+              <SignInButton mode="modal">
+                <Button size="lg" className="px-2.5 sm:px-5">
+                  Get started <ArrowRight size={16} />
+                </Button>
+              </SignInButton>
+              <Button
+                asChild
+                variant="outline"
+                size="lg"
+                className="px-2.5 sm:px-5"
+              >
+                <a
+                  href="https://github.com/asimar007/S3-Web-UI"
+                  target="_blank"
+                  rel="noopener noreferrer"
                 >
-                  <div
-                    key={1}
-                    className="bg-foreground/10 rounded-[14px] border p-0.5"
-                  >
-                    <SignInButton mode="modal">
-                      <Button size="lg" className="rounded-xl px-5 text-base">
-                        <span className="text-nowrap">
-                          Start Managing Files
-                        </span>
-                      </Button>
-                    </SignInButton>
-                  </div>
-                </AnimatedGroup>
-              </div>
+                  <Github size={16} /> View on GitHub
+                </a>
+              </Button>
             </div>
-
-            <AnimatedGroup
-              variants={{
-                container: {
-                  visible: {
-                    transition: {
-                      staggerChildren: 0.05,
-                      delayChildren: 0.75,
-                    },
-                  },
-                },
-                item: transitionVariants.item,
-              }}
-            >
-              <div className="relative -mr-56 mt-8 overflow-hidden px-2 sm:mr-0 sm:mt-12 md:mt-20">
-                <div
-                  aria-hidden
-                  className="bg-gradient-to-b to-background absolute inset-0 z-10 from-transparent from-35%"
-                />
-                <div className="inset-shadow-2xs ring-background dark:inset-shadow-white/20 bg-background relative mx-auto max-w-6xl overflow-hidden rounded-2xl border p-4 shadow-lg shadow-zinc-950/15 ring-1">
-                  <Lens>
-                    <Image
-                      className="bg-background aspect-15/8 relative rounded-2xl"
-                      src="/images/file-explorer.png"
-                      alt="The S3 Buddy file explorer listing folders and files in a bucket"
-                      width={2700}
-                      height={1440}
-                      priority={false}
-                      quality={75}
-                    />
-                  </Lens>
-                </div>
-              </div>
-            </AnimatedGroup>
+          </div>
+          <div className="mx-auto w-full max-w-80 md:max-w-none">
+            <BucketDiagram />
           </div>
         </section>
 
-        {/* Features Grid */}
+        <ExplorerDemo />
+
+        <section id="features-section" className="mt-24 lg:mt-32">
+          <h2 className="stamp mb-5 text-muted-foreground">Features</h2>
+          <div className="grid gap-5 md:grid-cols-3">
+            {features.map(({ icon: Icon, title, description }) => (
+              <article key={title} className="panel p-6">
+                <Icon size={24} strokeWidth={1.5} className="mb-10" />
+                <h3 className="heading">{title}</h3>
+                <p className="mt-3 text-sm leading-5 text-charcoal">
+                  {description}
+                </p>
+              </article>
+            ))}
+          </div>
+        </section>
+
         <section
-          id="features-section"
-          className="relative py-12 bg-background/50"
+          id="how-it-works"
+          className="mt-24 grid gap-8 md:grid-cols-2 lg:mt-32"
         >
-          <div className="mx-auto max-w-7xl px-6">
-            <AnimatedGroup
-              variants={{
-                container: {
-                  visible: {
-                    transition: {
-                      staggerChildren: 0.1,
-                      delayChildren: 0.3,
-                    },
-                  },
-                },
-                item: transitionVariants.item,
-              }}
-            >
-              <div className="text-center mb-16">
-                <HyperText className="text-3xl md:text-4xl font-bold mb-4">
-                  Advanced S3 Management Made Simple
-                </HyperText>
-                <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-                  With our trusted platform, you can safely and efficiently
-                  handle all your S3 storage
-                  <Highlighter action="highlight" color="#3B82F6">
-                    {" "}
-                    tasks, making your work faster and easier
-                  </Highlighter>
-                </p>
-              </div>
-
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {/* Security First */}
-                <Card className="relative group overflow-hidden p-8 hover:shadow-xl transition-all duration-500">
-                  <div className="relative z-10">
-                    <div className="w-14 h-14 rounded-2xl bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-                      <Shield className="w-7 h-7 text-blue-600 dark:text-blue-400" />
-                    </div>
-                    <h3 className="text-xl font-semibold mb-4 text-foreground">
-                      AES-256 Encryption
-                    </h3>
-                    <p className="text-muted-foreground leading-relaxed">
-                      Your AWS credentials are encrypted with military-grade
-                      AES-256 before storage. Zero-trust architecture ensures
-                      maximum security.
-                    </p>
-                  </div>
-                </Card>
-
-                {/* Performance */}
-                <Card className="relative group overflow-hidden p-8 hover:shadow-xl transition-all duration-500">
-                  <div className="relative z-10">
-                    <div className="w-14 h-14 rounded-2xl bg-green-100 dark:bg-green-900/30 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-                      <Zap className="w-7 h-7 text-green-600 dark:text-green-400" />
-                    </div>
-                    <h3 className="text-xl font-semibold mb-4 text-foreground">
-                      Lightning Fast
-                    </h3>
-                    <p className="text-muted-foreground leading-relaxed">
-                      Built with Next.js 15 and React 19. Turbopack-powered
-                      builds and serverless architecture for optimal
-                      performance.
-                    </p>
-                  </div>
-                </Card>
-
-                {/* AWS Native */}
-                <Card className="relative group overflow-hidden p-8 hover:shadow-xl transition-all duration-500">
-                  <div className="relative z-10">
-                    <div className="w-14 h-14 rounded-2xl bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-                      <Cloud className="w-7 h-7 text-purple-600 dark:text-purple-400" />
-                    </div>
-                    <h3 className="text-xl font-semibold mb-4 text-foreground">
-                      AWS Native Integration
-                    </h3>
-                    <p className="text-muted-foreground leading-relaxed">
-                      Direct S3 API integration with AWS SDK v3. Presigned URLs,
-                      secure uploads, and real-time bucket management.
-                    </p>
-                  </div>
-                </Card>
-
-                {/* Modern UI */}
-                <Card className="relative group overflow-hidden p-8 hover:shadow-xl transition-all duration-500">
-                  <div className="relative z-10">
-                    <div className="w-14 h-14 rounded-2xl bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-                      <Globe className="w-7 h-7 text-amber-600 dark:text-amber-400" />
-                    </div>
-                    <h3 className="text-xl font-semibold mb-4 text-foreground">
-                      Modern Interface
-                    </h3>
-                    <p className="text-muted-foreground leading-relaxed">
-                      Beautiful, responsive design with Tailwind CSS v4. Dark
-                      mode support and smooth animations powered by Framer
-                      Motion.
-                    </p>
-                  </div>
-                </Card>
-
-                {/* Enterprise Ready */}
-                <Card className="relative group overflow-hidden p-8 hover:shadow-xl transition-all duration-500">
-                  <div className="relative z-10">
-                    <div className="w-14 h-14 rounded-2xl bg-rose-100 dark:bg-rose-900/30 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-                      <Users className="w-7 h-7 text-rose-600 dark:text-rose-400" />
-                    </div>
-                    <h3 className="text-xl font-semibold mb-4 text-foreground">
-                      Enterprise Ready
-                    </h3>
-                    <p className="text-muted-foreground leading-relaxed">
-                      Scalable architecture with Clerk authentication,
-                      PostgreSQL database, and Vercel deployment for production
-                      workloads.
-                    </p>
-                  </div>
-                </Card>
-
-                {/* Analytics */}
-                <Card className="relative group overflow-hidden p-8 hover:shadow-xl transition-all duration-500">
-                  <div className="relative z-10">
-                    <div className="w-14 h-14 rounded-2xl bg-teal-100 dark:bg-teal-900/30 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-                      <BarChart3 className="w-7 h-7 text-teal-600 dark:text-teal-400" />
-                    </div>
-                    <h3 className="text-xl font-semibold mb-4 text-foreground">
-                      Real-time Analytics
-                    </h3>
-                    <p className="text-muted-foreground leading-relaxed">
-                      Monitor bucket usage, track file operations, and get
-                      insights into your S3 storage patterns with live
-                      dashboards.
-                    </p>
-                  </div>
-                </Card>
-              </div>
-            </AnimatedGroup>
+          <div>
+            <p className="stamp mb-3 text-muted-foreground">How it works</p>
+            <h2 className="heading">Connect your bucket</h2>
+            <SignInButton mode="modal">
+              <Button className="mt-6">
+                Get started <ArrowRight size={16} />
+              </Button>
+            </SignInButton>
           </div>
+          <ol className="space-y-6">
+            {[
+              "Sign in to S3 Buddy and enter your AWS access key ID and secret access key.",
+              "Enter your bucket name and the AWS region where it’s hosted.",
+              "Choose a four-digit vault PIN. Save your settings to open the file explorer.",
+            ].map((step, i) => (
+              <li key={step} className="flex gap-5 text-charcoal">
+                <span className="stamp pt-1 text-muted-foreground">
+                  0{i + 1}
+                </span>
+                {step}
+              </li>
+            ))}
+          </ol>
         </section>
 
-        {/* Additional Features */}
-        <section id="solutions-section" className="relative py-10">
-          <div className="mx-auto max-w-7xl px-6">
-            <AnimatedGroup
-              variants={{
-                container: {
-                  visible: {
-                    transition: {
-                      staggerChildren: 0.08,
-                      delayChildren: 0.2,
-                    },
-                  },
-                },
-                item: transitionVariants.item,
-              }}
-            >
-              <div className="text-center mb-16">
-                <h2 className="text-3xl md:text-4xl font-bold mb-4">
-                  Everything You Need for{" "}
-                  <Highlighter action="highlight" color="#10B981">
-                    S3 Management
-                  </Highlighter>
-                </h2>
-                <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
-                  From simple file operations to advanced bucket management, S3
-                  Buddy provides all the tools you need in one beautiful
-                  interface.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-8">
-                {/* File Upload */}
-                <div className="group text-center">
-                  <div className="relative">
-                    <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-lg">
-                      <Upload className="w-10 h-10 text-blue-600 dark:text-blue-400" />
-                    </div>
-                  </div>
-                  <h4 className="font-semibold text-foreground mb-2">
-                    Drag & Drop Upload
-                  </h4>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    Intuitive file uploads with real-time progress tracking
-                  </p>
-                </div>
-
-                {/* File Download */}
-                <div className="group text-center">
-                  <div className="relative">
-                    <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-green-100 dark:bg-green-900/30 flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-lg">
-                      <Download className="w-10 h-10 text-green-600 dark:text-green-400" />
-                    </div>
-                  </div>
-                  <h4 className="font-semibold text-foreground mb-2">
-                    Secure Downloads
-                  </h4>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    Fast, secure file downloads with presigned URLs
-                  </p>
-                </div>
-
-                {/* Folder Management */}
-                <div className="group text-center">
-                  <div className="relative">
-                    <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-lg">
-                      <FolderOpen className="w-10 h-10 text-purple-600 dark:text-purple-400" />
-                    </div>
-                  </div>
-                  <h4 className="font-semibold text-foreground mb-2">
-                    Smart Folders
-                  </h4>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    Organize files with virtual folder structures
-                  </p>
-                </div>
-
-                {/* File Deletion */}
-                <div className="group text-center">
-                  <div className="relative">
-                    <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-red-100 dark:bg-red-900/30 flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-lg">
-                      <Trash2 className="w-10 h-10 text-red-600 dark:text-red-400" />
-                    </div>
-                  </div>
-                  <h4 className="font-semibold text-foreground mb-2">
-                    Safe Deletion
-                  </h4>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    Secure file deletion with confirmation dialogs
-                  </p>
-                </div>
-
-                {/* Access Control */}
-                <div className="group text-center">
-                  <div className="relative">
-                    <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-lg">
-                      <Lock className="w-10 h-10 text-amber-600 dark:text-amber-400" />
-                    </div>
-                  </div>
-                  <h4 className="font-semibold text-foreground mb-2">
-                    Access Control
-                  </h4>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    Role-based permissions with encrypted credentials
-                  </p>
-                </div>
-              </div>
-            </AnimatedGroup>
+        <section id="faq" className="mt-24 grid gap-8 md:grid-cols-2 lg:mt-32">
+          <h2 className="heading">Frequently asked questions</h2>
+          <div className="divide-y border-y">
+            {questions.map(([question, answer]) => (
+              <details key={question} className="group">
+                <summary className="flex list-none items-center justify-between gap-3 py-5 [&::-webkit-details-marker]:hidden">
+                  {question}
+                  <Plus size={16} className="shrink-0 group-open:rotate-45" />
+                </summary>
+                <p className="pb-5 text-sm leading-6 text-charcoal">{answer}</p>
+              </details>
+            ))}
           </div>
         </section>
       </main>

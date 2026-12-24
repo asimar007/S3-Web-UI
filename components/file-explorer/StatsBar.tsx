@@ -1,4 +1,4 @@
-import { Folder, File, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { S3Response } from "./types";
 
 interface StatsBarProps {
@@ -7,27 +7,26 @@ interface StatsBarProps {
 }
 
 export default function StatsBar({ data, uploadingFiles }: StatsBarProps) {
+  const folders = data.folders.length;
+  const files = data.files.filter((file) => file.Size > 0).length;
+
   return (
-    <div className="flex items-center gap-4 px-4 py-2 bg-muted/30 rounded-lg border border-border">
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Folder className="h-4 w-4 text-primary" />
-        <span className="font-medium">{data.folders?.length || 0} folders</span>
-      </div>
-      <div className="w-px h-4 bg-border"></div>
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <File className="h-4 w-4 text-primary" />
-        <span className="font-medium">
-          {data.files?.filter((file) => file.Size > 0).length || 0} files
-        </span>
-      </div>
+    <div
+      className="stamp flex flex-wrap items-center gap-3 border-t px-4 py-3 text-muted-foreground sm:px-6"
+      aria-live="polite"
+    >
+      <span>
+        {folders} {folders === 1 ? "folder" : "folders"}
+      </span>
+      <span aria-hidden="true">/</span>
+      <span>
+        {files} {files === 1 ? "file" : "files"}
+      </span>
       {uploadingFiles.size > 0 && (
-        <>
-          <div className="w-px h-4 bg-border"></div>
-          <div className="flex items-center gap-2 text-sm text-primary">
-            <Loader2 className="h-3 w-3 animate-spin" />
-            <span className="font-medium">{uploadingFiles.size} uploading</span>
-          </div>
-        </>
+        <span className="flex items-center gap-2">
+          <Loader2 className="size-3 animate-spin" /> {uploadingFiles.size}{" "}
+          uploading
+        </span>
       )}
     </div>
   );

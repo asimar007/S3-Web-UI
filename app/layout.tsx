@@ -1,20 +1,11 @@
 import { ClerkProvider } from "@clerk/nextjs";
-import { Geist, Geist_Mono } from "next/font/google";
+import { GeistSans } from "geist/font/sans";
+import { GeistMono } from "geist/font/mono";
 import { Toaster } from "sonner";
 import { VaultProvider } from "@/components/vault-provider";
 import VaultUnlocker from "@/components/vault-unlocker";
 import { siteMetadata, structuredData } from "@/lib/metadata";
 import "./globals.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 export const metadata = siteMetadata;
 
@@ -24,10 +15,23 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <ClerkProvider>
+    <ClerkProvider
+      appearance={{
+        variables: {
+          colorPrimary: "#171717",
+          colorText: "#171717",
+          borderRadius: "6px",
+          fontFamily: "var(--font-geist-sans), sans-serif",
+        },
+        elements: {
+          cardBox: "shadow-none border",
+          userButtonPopoverCard: "shadow-none border",
+        },
+      }}
+    >
       <html lang="en">
         <body
-          className={`${geistSans.variable} ${geistMono.variable} antialiased dark`}
+          className={`${GeistSans.variable} ${GeistMono.variable} font-sans antialiased`}
         >
           <script
             type="application/ld+json"
@@ -36,7 +40,9 @@ export default function RootLayout({
           <VaultProvider>
             <VaultUnlocker />
             <div className="min-h-screen w-full bg-background">{children}</div>
-            <Toaster />
+            <Toaster
+              toastOptions={{ style: { boxShadow: "none", borderRadius: 6 } }}
+            />
           </VaultProvider>
         </body>
       </html>

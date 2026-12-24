@@ -1,6 +1,6 @@
 import {
   Folder,
-  ChevronDown,
+  FolderOpen,
   ChevronRight,
   Loader2,
   Upload,
@@ -11,16 +11,15 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { cn } from "@/lib/utils";
 import FileItem from "./FileItem";
 import UploadProgress from "./UploadProgress";
 import { S3Response } from "./types";
 import { cleanFolderName } from "./utils";
 
-interface FolderItemProps {
+export interface FolderItemProps {
   folder: string;
   prefix?: string;
-  nested?: boolean;
+  depth?: number;
   expandedFolders: Set<string>;
   folderContents: Map<string, S3Response>;
   loadingFolders: Set<string>;
@@ -37,158 +36,89 @@ interface FolderItemProps {
 export default function FolderItem({
   folder,
   prefix = "",
-  nested = false,
-  expandedFolders,
-  folderContents,
-  loadingFolders,
-  deletingFiles,
-  downloadingFiles,
-  uploadingFiles,
-  onToggle,
-  onUpload,
-  onDownload,
-  onDelete,
-  getFolderDisplaySize,
+  depth = 0,
+  ...props
 }: FolderItemProps) {
   const folderName = cleanFolderName(folder, prefix);
-  const isExpanded = expandedFolders.has(folder);
-  const isLoading = loadingFolders.has(folder);
-  const contents = folderContents.get(folder);
+  const isExpanded = props.expandedFolders.has(folder);
+  const isLoading = props.loadingFolders.has(folder);
+  const contents = props.folderContents.get(folder);
+  const size = props.getFolderDisplaySize(folder);
+  const Icon = isExpanded ? FolderOpen : Folder;
 
   return (
-    <Collapsible open={isExpanded} onOpenChange={() => onToggle(folder)}>
-      <CollapsibleTrigger asChild>
-        <div
-          className={cn(
-            "cursor-pointer transition-all duration-200 w-full",
-            nested
-              ? "px-3 sm:px-4 py-2 sm:py-3 hover:bg-muted/30 border-b border-border ml-2 sm:ml-4"
-              : "px-3 sm:px-6 py-3 sm:py-4 hover:bg-muted/50",
-          )}
+    <Collapsible open={isExpanded} onOpenChange={() => props.onToggle(folder)}>
+      <div className="file-row relative hover:bg-background">
+        <CollapsibleTrigger
+          className="flex min-w-0 items-center gap-1.5 text-left after:absolute after:inset-0"
+          style={{
+            paddingLeft: `calc(${Math.min(depth, 4)} * var(--tree-indent))`,
+          }}
+          title={folderName}
         >
-          <div className="grid grid-cols-12 gap-2 sm:gap-4 items-center">
-            <div className="col-span-6 sm:col-span-4 flex items-center gap-2 sm:gap-3 min-w-0">
-              <div className="flex items-center justify-center w-5 h-5 sm:w-6 sm:h-6 rounded-lg bg-muted hover:bg-muted/80 transition-colors flex-shrink-0">
-                {isExpanded ? (
-                  <ChevronDown className="h-3 w-3 text-primary" />
-                ) : (
-                  <ChevronRight className="h-3 w-3 text-primary" />
-                )}
-              </div>
-              <div
-                className={cn(
-                  "flex items-center justify-center rounded-lg bg-primary shadow-sm flex-shrink-0",
-                  nested ? "w-5 h-5 sm:w-6 sm:h-6" : "w-6 h-6 sm:w-8 sm:h-8",
-                )}
-              >
-                <Folder
-                  className={cn(
-                    "text-primary-foreground",
-                    nested ? "h-3 w-3" : "h-3 w-3 sm:h-4 sm:w-4",
-                  )}
-                />
-              </div>
-              <div className="flex flex-col min-w-0 flex-1">
-                <span
-                  className={cn(
-                    "text-xs sm:text-sm text-foreground truncate",
-                    nested ? "font-medium" : "font-semibold",
-                  )}
-                >
-                  {folderName}
-                </span>
-                <span className="text-xs text-muted-foreground sm:hidden">
-                  {getFolderDisplaySize(folder)}
-                </span>
-                <span className="hidden sm:block text-xs text-muted-foreground">
-                  {nested ? "Subfolder" : "Folder"}
-                </span>
-              </div>
-              {isLoading && (
-                <Loader2 className="h-3 w-3 sm:h-4 sm:w-4 animate-spin text-primary flex-shrink-0" />
-              )}
-            </div>
-            <div className="hidden sm:block sm:col-span-2">
-              <span
-                className={cn(
-                  "inline-flex items-center px-2 py-1 rounded-full text-xs font-medium",
-                  nested
-                    ? "bg-primary/20 text-primary"
-                    : "bg-muted text-muted-foreground",
-                )}
-              >
-                {getFolderDisplaySize(folder)}
-              </span>
-            </div>
-            <div className="hidden sm:block sm:col-span-3 text-sm text-muted-foreground">
-              <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-muted/50 text-muted-foreground">
-                {nested ? "Nested" : "Directory"}
-              </span>
-            </div>
-            <div className="col-span-6 sm:col-span-3 flex justify-end">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onUpload(folder);
-                }}
-                className="flex items-center gap-2 hover:bg-muted hover:text-foreground transition-colors text-xs sm:text-sm px-2 sm:px-3"
-              >
-                <Upload className="h-3 w-3" />
-                Upload
-              </Button>
-            </div>
-          </div>
-        </div>
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <div className="ml-8 border-l-2 border-border">
-          <UploadProgress
-            uploadingFiles={uploadingFiles}
-            prefix={folder}
-            nested
-          />
-          {contents && (
-            <>
-              {contents.folders.map((child) => (
-              <FolderItem
-                key={child}
-                folder={child}
-                prefix={folder}
-                nested
-                expandedFolders={expandedFolders}
-                folderContents={folderContents}
-                loadingFolders={loadingFolders}
-                deletingFiles={deletingFiles}
-                downloadingFiles={downloadingFiles}
-                uploadingFiles={uploadingFiles}
-                onToggle={onToggle}
-                onUpload={onUpload}
-                onDownload={onDownload}
-                onDelete={onDelete}
-                getFolderDisplaySize={getFolderDisplaySize}
-              />
-            ))}
-            {contents.files
-              .filter((file) => file.Size > 0)
-              .map((file) => (
-                <FileItem
-                  key={file.Key}
-                  file={file}
-                  prefix={folder}
-                  nested
-                  onDownload={onDownload}
-                  onDelete={onDelete}
-                  isDeleting={deletingFiles.has(file.Key)}
-                  isDownloading={downloadingFiles.has(file.Key)}
-                />
-              ))}
-            </>
+          {isLoading ? (
+            <Loader2 className="size-3.5 shrink-0 animate-spin" />
+          ) : (
+            <ChevronRight
+              className={`size-3.5 shrink-0 text-muted-foreground ${isExpanded ? "rotate-90" : ""}`}
+            />
           )}
-        </div>
+          <Icon
+            className="mr-1.5 size-[18px] shrink-0 fill-current"
+            strokeWidth={1.5}
+          />
+          <span className="min-w-0">
+            <span className="block truncate text-sm">{folderName}</span>
+            {size !== "—" && (
+              <span className="file-meta block sm:hidden">{size}</span>
+            )}
+          </span>
+        </CollapsibleTrigger>
+        <span className="file-meta hidden sm:block">{size}</span>
+        <span className="file-meta hidden sm:block">—</span>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="relative size-9 justify-self-end text-charcoal"
+          onClick={() => props.onUpload(folder)}
+          title="Upload to folder"
+          aria-label={`Upload to ${folderName}`}
+        >
+          <Upload size={16} />
+        </Button>
+      </div>
+      <CollapsibleContent className="divide-y data-[state=open]:border-t">
+        <UploadProgress uploadingFiles={props.uploadingFiles} prefix={folder} />
+        {contents?.folders.map((child) => (
+          <FolderItem
+            key={child}
+            {...props}
+            folder={child}
+            prefix={folder}
+            depth={depth + 1}
+          />
+        ))}
+        {contents?.files
+          .filter((file) => file.Size > 0)
+          .map((file) => (
+            <FileItem
+              key={file.Key}
+              file={file}
+              prefix={folder}
+              depth={depth + 1}
+              onDownload={props.onDownload}
+              onDelete={props.onDelete}
+              isDeleting={props.deletingFiles.has(file.Key)}
+              isDownloading={props.downloadingFiles.has(file.Key)}
+            />
+          ))}
+        {contents &&
+          !contents.folders.length &&
+          !contents.files.some((file) => file.Size > 0) && (
+            <p className="px-14 py-4 text-sm text-muted-foreground">
+              This folder is empty.
+            </p>
+          )}
       </CollapsibleContent>
     </Collapsible>
   );
