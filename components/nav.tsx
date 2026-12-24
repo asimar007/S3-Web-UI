@@ -12,6 +12,7 @@ import {
   Loader2,
   Menu,
   Settings,
+  Unplug,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -19,6 +20,7 @@ import { Brand } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu } from "radix-ui";
 import CredentialEditModal from "@/components/credential-edit-modal";
+import DisconnectBucketModal from "@/components/disconnect-bucket-modal";
 import { useVault } from "@/components/vault-provider";
 
 const sections = [
@@ -82,6 +84,7 @@ function LandingNav() {
 function AccountNav() {
   const { credentials, bucket, lockVault } = useVault();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
   const [corsLoading, setCorsLoading] = useState(false);
 
   const handleCorsSetup = async () => {
@@ -190,6 +193,14 @@ function AccountNav() {
                       </span>
                     </span>
                   </DropdownMenu.Item>
+                  <DropdownMenu.Separator className="my-1 h-px bg-border" />
+                  <DropdownMenu.Item
+                    className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 outline-none data-[highlighted]:bg-muted"
+                    onSelect={() => setDisconnecting(true)}
+                  >
+                    <Unplug size={16} />
+                    Disconnect bucket
+                  </DropdownMenu.Item>
                 </DropdownMenu.Content>
               </DropdownMenu.Portal>
             </DropdownMenu.Root>
@@ -203,6 +214,9 @@ function AccountNav() {
         onClose={() => setIsEditModalOpen(false)}
         onUpdateComplete={() => setIsEditModalOpen(false)}
       />
+      {disconnecting && (
+        <DisconnectBucketModal onClose={() => setDisconnecting(false)} />
+      )}
     </>
   );
 }

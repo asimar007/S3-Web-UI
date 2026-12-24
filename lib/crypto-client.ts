@@ -17,7 +17,7 @@ export async function deriveKey(
   salt: string,
 ): Promise<CryptoKey> {
   const enc = new TextEncoder();
-  const keyMaterial = await window.crypto.subtle.importKey(
+  const keyMaterial = await crypto.subtle.importKey(
     "raw",
     enc.encode(password),
     "PBKDF2",
@@ -25,7 +25,7 @@ export async function deriveKey(
     ["deriveBits", "deriveKey"],
   );
 
-  return window.crypto.subtle.deriveKey(
+  return crypto.subtle.deriveKey(
     {
       name: "PBKDF2",
       salt: enc.encode(salt),
@@ -43,11 +43,11 @@ export async function encryptVault(
   data: object,
   password: string,
 ): Promise<{ blob: string; salt: string }> {
-  const salt = toBase64(window.crypto.getRandomValues(new Uint8Array(16)));
+  const salt = toBase64(crypto.getRandomValues(new Uint8Array(16)));
   const key = await deriveKey(password, salt);
-  const iv = window.crypto.getRandomValues(new Uint8Array(12));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
 
-  const encrypted = await window.crypto.subtle.encrypt(
+  const encrypted = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv },
     key,
     new TextEncoder().encode(JSON.stringify(data)),
@@ -74,7 +74,7 @@ export async function decryptVault(
   const key = await deriveKey(password, salt);
 
   try {
-    const decrypted = await window.crypto.subtle.decrypt(
+    const decrypted = await crypto.subtle.decrypt(
       { name: "AES-GCM", iv: decode(iv) },
       key,
       decode(data),

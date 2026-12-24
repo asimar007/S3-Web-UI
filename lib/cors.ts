@@ -1,7 +1,8 @@
 import type { CORSRule } from "@aws-sdk/client-s3";
+import { siteUrl } from "@/lib/site";
 
 const RULE_ID = "s3-buddy";
-const ALLOWED_ORIGINS = ["http://localhost:3000", "https://s3buddy.vercel.app"];
+const ALLOWED_ORIGINS = ["http://localhost:3000", siteUrl];
 
 const ourRule: CORSRule = {
   ID: RULE_ID,

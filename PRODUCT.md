@@ -37,31 +37,31 @@ Core workflows:
 - **First run:** sign in via Clerk, complete credential setup (AWS key pair, region, bucket, 4-digit PIN), which encrypts the keys locally and auto-configures bucket CORS.
 - **Each session:** the vault is locked on a fresh tab. A full-screen PIN prompt decrypts the keys in-browser; the PIN is cached in `sessionStorage` so reloads within the tab unlock silently. Closing the tab or signing out re-locks it.
 - **Daily use:** browse the bucket root, expand folders inline, upload files, download files, delete files, create folders. Bucket name and region are displayed for orientation.
-- **Maintenance:** re-run CORS setup or replace stored credentials from the nav.
+- **Maintenance:** re-run CORS setup, replace stored credentials, or disconnect the bucket from the nav.
 
 Deployed on Vercel; Neon Postgres via Drizzle; Clerk for authentication. The decrypted AWS keys travel to the server as request headers on each S3 operation, where a per-request `S3Client` is constructed and discarded.
 
 ## Capabilities and Constraints
 
-**Confirmed capabilities:** bucket browsing with inline recursive folder expansion; file upload via presigned PUT (browser to S3 directly, multiple files at once); file download via presigned GET (browser from S3 directly, 5-minute URL expiry); file delete; folder creation; recursive folder size calculation; one-click bucket CORS configuration; credential replacement.
+**Confirmed capabilities:** bucket browsing with inline recursive folder expansion; file upload via presigned PUT (browser to S3 directly, multiple files at once); file download via presigned GET (browser from S3 directly, 5-minute URL expiry); file delete; folder creation; recursive folder size calculation; one-click bucket CORS configuration; credential replacement; disconnecting a bucket, which deletes the saved keys (also the way out after a forgotten PIN).
 
 **Known limits of the current build:**
 
 - One bucket and one region per user account.
 - Browsing is root-anchored: folders expand in place, with no path navigation, breadcrumbs, or "current directory" concept.
-- No multi-select, rename, move, copy, search, or sort.
+- No multi-select, rename, move, or copy.
+- Search and sort cover only the entries already loaded: the root and expanded folders.
 - No file preview — every file downloads rather than opening.
 - Upload is single-part presigned PUT: works to 5 GB, but offers no progress percentage, no resume, and a failed transfer restarts from zero.
 - Download progress and cancellation live in the browser's download manager, not in the app.
 - No error tracking or observability. A failure for a user surfaces nowhere.
-- No automated tests.
+- Automated tests cover auth steps, listing, vault encryption, and the S3 safety rules. They run before every build. There are no browser tests.
 
 **Terminology used in the product:** *vault* (the encrypted credential store), *PIN* (the 4-digit key that unlocks it), *bucket*, *folder* (an S3 key prefix, not a real directory).
 
 **Open decisions — do not resolve these by assumption:**
 
 - *Security positioning.* The site, README, and metadata currently claim "enterprise-grade security", "military-grade AES-256", and "zero-trust architecture". The encryption is implemented correctly, but the 4-digit PIN gives a 10,000-value keyspace that is brute-forceable offline by anyone holding a database dump, and the decrypted keys pass through the server in plaintext headers on every request. Whether to strengthen the credential derivation to match the claims, revise the claims to match the implementation, or both is undecided as of 2026-08-31. Future work must not quietly pick a side.
-- A generated migration dropping the unused `is_active` column exists at `lib/db/migrations/0004_mean_tarot.sql` but has not been applied to the database.
 
 ## Brand Commitments
 

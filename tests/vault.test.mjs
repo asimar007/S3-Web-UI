@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
 import { decryptVault, encryptVault } from "../lib/crypto-client";
 
-globalThis.window ??= globalThis;
 const keys = { awsAccessKeyId: "AKIAEXAMPLE", awsSecretAccessKey: "example" };
 
 // Real saved vaults, frozen. The server holds no plaintext copy, so if one of

@@ -88,7 +88,7 @@ The application addresses the core problem of AWS Console's complex interface by
 
 - **ESLint** - Code quality and consistency
 
-- **Drizzle Kit** - Database migration and management
+- **Drizzle Kit** - Applies schema changes with `bun run db:push`
 
 ## Features
 
@@ -142,7 +142,7 @@ The application addresses the core problem of AWS Console's complex interface by
 
 - **API Design** - RESTful endpoints with proper error handling
 
-- **Database Migrations** - Automated schema management
+- **Schema in Code** - Database structure defined in `lib/db/schema.ts`
 
 ## What I Learned
 

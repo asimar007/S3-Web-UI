@@ -14,6 +14,12 @@ const UPLOADS_AT_ONCE = 4;
 const countEntries = (listing?: S3Response) =>
   listing ? listing.files.length + listing.folders.length : 0;
 
+// A TypeError is the browser's own "Failed to fetch", which helps nobody.
+const failureReason = (error: unknown) =>
+  error instanceof Error && !(error instanceof TypeError)
+    ? error.message
+    : undefined;
+
 /** Adds a page to a listing. An uploaded file may already be shown, so dedupe. */
 function appendPage(listing: S3Response, page: S3Response): S3Response {
   const files = new Map(
@@ -52,6 +58,15 @@ export default function FileExplorer() {
       mounted.current = false;
     };
   }, []);
+
+  // Queued files exist only in this page, so ask before it closes.
+  const uploading = uploadingFiles.size > 0;
+  useEffect(() => {
+    if (!uploading) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [uploading]);
 
   useEffect(() => {
     if (credentials) {
@@ -212,7 +227,7 @@ export default function FileExplorer() {
     }
   };
 
-  async function uploadFile(key: string, file: File) {
+  async function uploadFile(key: string, body: Blob) {
     const response = await authenticatedFetch(
       `/api/upload?key=${encodeURIComponent(key)}`,
     );
@@ -221,8 +236,8 @@ export default function FileExplorer() {
 
     const putResponse = await fetch(result.url, {
       method: "PUT",
-      body: file,
-      headers: { "Content-Type": file.type },
+      body,
+      headers: { "Content-Type": body.type },
     });
     if (!putResponse.ok) throw new Error("S3 rejected the upload");
   }
@@ -233,7 +248,9 @@ export default function FileExplorer() {
     const uploaded: string[] = [];
     const failed: string[] = [];
     let reason: string | undefined;
-    setUploadingFiles((prev) => new Set([...prev, ...queue.map((q) => q.key)]));
+    // Read the keys now: React runs the updater after workers start the queue.
+    const keys = queue.map((q) => q.key);
+    setUploadingFiles((prev) => new Set([...prev, ...keys]));
 
     async function work() {
       while (mounted.current) {
@@ -258,9 +275,7 @@ export default function FileExplorer() {
         } catch (error) {
           console.error(error);
           failed.push(file.name);
-          // A TypeError is the browser's own "Failed to fetch", no help to users.
-          if (error instanceof Error && !(error instanceof TypeError))
-            reason ||= error.message;
+          reason ||= failureReason(error);
         } finally {
           setUploadingFiles((prev) => {
             const newSet = new Set(prev);
@@ -361,40 +376,21 @@ export default function FileExplorer() {
       folders: [...prev.folders, folderKey].sort(),
     }));
 
-    const undo = () =>
+    try {
+      await uploadFile(
+        folderKey,
+        new Blob([], { type: "application/x-directory" }),
+      );
+      toast.success(`Created ${folderName}`);
+    } catch (error) {
+      console.error(error);
+      toast.error("Could not create that folder", {
+        description: failureReason(error),
+      });
       setData((prev) => ({
         ...prev,
         folders: prev.folders.filter((f) => f !== folderKey),
       }));
-
-    try {
-      const response = await authenticatedFetch(
-        `/api/upload?key=${encodeURIComponent(folderKey)}`,
-      );
-      if (!response.ok) {
-        const errorData = await response.json();
-        toast.error(errorData.error || "Could not create that folder");
-        undo();
-        return;
-      }
-
-      const { url } = await response.json();
-      const putResponse = await fetch(url, {
-        method: "PUT",
-        body: "",
-        headers: { "Content-Type": "application/x-directory" },
-      });
-
-      if (putResponse.ok) {
-        toast.success(`Created ${folderName}`);
-      } else {
-        toast.error("Could not create that folder");
-        undo();
-      }
-    } catch (error) {
-      console.error(error);
-      toast.error("Could not create that folder");
-      undo();
     }
   };
 

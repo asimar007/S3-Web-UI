@@ -11,6 +11,10 @@ export interface S3Context {
   bucketName: string;
 }
 
+// Clients can't be shared, since each carries one user's keys. Their network
+// layer holds no keys, and sharing it reuses open connections.
+const { requestHandler } = new S3Client({}).config;
+
 type S3Handler = (
   request: NextRequest,
   s3: S3Context,
@@ -69,6 +73,7 @@ export function withS3(handler: S3Handler) {
       const client = new S3Client({
         region: awsRegion,
         credentials: { accessKeyId, secretAccessKey },
+        requestHandler,
       });
 
       return await handler(request, { client, bucketName });

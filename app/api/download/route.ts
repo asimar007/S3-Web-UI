@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { GetObjectCommand } from "@aws-sdk/client-s3";
+import { GetObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { withS3 } from "@/lib/s3-client";
 import { attachmentHeader, validateKey } from "@/lib/utils";
@@ -12,6 +12,9 @@ export const GET = withS3(async (request, { client, bucketName }) => {
       { status: 400 },
     );
   }
+
+  // The browser hides S3's error page, so find a missing or forbidden file now.
+  await client.send(new HeadObjectCommand({ Bucket: bucketName, Key: key }));
 
   const url = await getSignedUrl(
     client,

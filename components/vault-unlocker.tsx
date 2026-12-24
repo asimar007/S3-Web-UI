@@ -2,6 +2,8 @@
 
 import { useRef, useEffect, useState } from "react";
 import { VaultLogout } from "@/components/account-menu";
+import DisconnectBucketModal from "@/components/disconnect-bucket-modal";
+import { Button } from "@/components/ui/button";
 import { useVault } from "@/components/vault-provider";
 import { Artwork } from "@/components/file-explorer/dashboard/Artwork";
 import { cn } from "@/lib/utils";
@@ -20,6 +22,7 @@ function UnlockForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
 
   const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -118,8 +121,22 @@ function UnlockForm() {
         <p className="text-[13px] text-muted-foreground">
           Your PIN stays in this browser tab.
         </p>
-        <VaultLogout />
+        <div className="flex flex-wrap justify-center">
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="mt-3"
+            onClick={() => setDisconnecting(true)}
+          >
+            Forgot PIN?
+          </Button>
+          <VaultLogout />
+        </div>
       </form>
+      {disconnecting && (
+        <DisconnectBucketModal onClose={() => setDisconnecting(false)} />
+      )}
     </main>
   );
 }

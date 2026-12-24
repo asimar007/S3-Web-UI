@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { decryptVault } from "@/lib/crypto-client";
+import { deleteVault, fetchVault } from "@/lib/vault-api";
 import type { BucketConfig } from "@/components/file-explorer/types";
 
 interface AWSCredentials {
@@ -31,6 +32,14 @@ export function useVaultState() {
   const { isLoaded, userId } = useAuth();
   const isLoading = !isLoaded || (!!userId && loadedFor !== userId);
 
+  const clearVault = useCallback(() => {
+    setVaultBlob(null);
+    setVaultSalt(null);
+    setCredentials(null);
+    setBucket(null);
+    forgetPin();
+  }, []);
+
   useEffect(() => {
     let stale = false;
 
@@ -38,14 +47,8 @@ export function useVaultState() {
       if (!isLoaded || !userId) return;
 
       try {
-        const res = await fetch("/api/user/credentials");
-        // Only 404 means "no vault yet". Offering setup after any other failure
-        // would let the user overwrite a vault that still exists.
-        if (!res.ok && res.status !== 404) {
-          throw new Error(`Credentials request failed: ${res.status}`);
-        }
-        if (res.ok) {
-          const data = await res.json();
+        const data = await fetchVault();
+        if (data) {
           if (stale) return;
           setBucket({
             bucketName: data.bucketName,
@@ -89,20 +92,16 @@ export function useVaultState() {
     if (isLoaded && !userId) {
       // Reset local vault when Clerk reports sign-out (external state sync).
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setVaultBlob(null);
-      setVaultSalt(null);
-      setCredentials(null);
-      setBucket(null);
+      clearVault();
       setLoadedFor(null);
       setLoadFailed(false);
-      forgetPin();
     }
 
     fetchBlob();
     return () => {
       stale = true;
     };
-  }, [isLoaded, userId, attempt]);
+  }, [isLoaded, userId, attempt, clearVault]);
 
   function retryLoad() {
     setLoadFailed(false);
@@ -123,6 +122,11 @@ export function useVaultState() {
   function lockVault() {
     setCredentials(null);
     forgetPin();
+  }
+
+  async function disconnect() {
+    await deleteVault();
+    clearVault();
   }
 
   const unlockVault = async (password: string) => {
@@ -168,6 +172,7 @@ export function useVaultState() {
     credentials,
     unlockVault,
     lockVault,
+    disconnect,
     setVaultData,
     hasCredentials: bucket !== null,
     bucket,

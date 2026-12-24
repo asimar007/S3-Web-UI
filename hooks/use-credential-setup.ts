@@ -49,15 +49,21 @@ export function useCredentialSetup({
       return;
     }
 
+    // Values copied from the AWS Console often carry stray spaces.
+    const awsAccessKeyId = formData.awsAccessKeyId.trim();
+    const awsSecretAccessKey = formData.awsSecretAccessKey.trim();
+    const awsRegion = formData.awsRegion.trim();
+    const bucketName = formData.bucketName.trim();
+    if (!awsAccessKeyId || !awsSecretAccessKey || !awsRegion || !bucketName) {
+      setError("Fill in every field");
+      setLoading(false);
+      return;
+    }
+
     try {
       // 1. Client-Side Encryption (Zero Knowledge)
-      const credentialsToEncrypt = {
-        awsAccessKeyId: formData.awsAccessKeyId,
-        awsSecretAccessKey: formData.awsSecretAccessKey,
-      };
-
       const { blob: encryptedBlob, salt: vaultSalt } = await encryptVault(
-        credentialsToEncrypt,
+        { awsAccessKeyId, awsSecretAccessKey },
         vaultPassword,
       );
 
@@ -65,8 +71,8 @@ export function useCredentialSetup({
       const payload = {
         encryptedBlob,
         vaultSalt,
-        awsRegion: formData.awsRegion,
-        bucketName: formData.bucketName,
+        awsRegion,
+        bucketName,
       };
 
       const response = await fetch("/api/user/setup", {
@@ -88,14 +94,8 @@ export function useCredentialSetup({
       setVaultData(
         encryptedBlob,
         vaultSalt,
-        {
-          bucketName: formData.bucketName,
-          awsRegion: formData.awsRegion,
-        },
-        {
-          accessKeyId: formData.awsAccessKeyId,
-          secretAccessKey: formData.awsSecretAccessKey,
-        },
+        { bucketName, awsRegion },
+        { accessKeyId: awsAccessKeyId, secretAccessKey: awsSecretAccessKey },
         vaultPassword,
       );
 
@@ -107,8 +107,8 @@ export function useCredentialSetup({
         const corsResponse = await fetch("/api/cors-setup", {
           method: "POST",
           headers: {
-            "x-aws-access-key-id": formData.awsAccessKeyId,
-            "x-aws-secret-access-key": formData.awsSecretAccessKey,
+            "x-aws-access-key-id": awsAccessKeyId,
+            "x-aws-secret-access-key": awsSecretAccessKey,
           },
         });
 

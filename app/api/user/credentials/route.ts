@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { db } from "@/lib/db/connection";
 import { users, userS3Credentials } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 export async function GET() {
   const { userId } = await auth();
@@ -37,4 +37,24 @@ export async function GET() {
     awsRegion: credentials.awsRegion,
     bucketName: credentials.bucketName,
   });
+}
+
+/** Forgets the saved AWS keys. Nothing in the user's bucket is touched. */
+export async function DELETE() {
+  const { userId } = await auth();
+  if (!userId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  await db.delete(userS3Credentials).where(
+    inArray(
+      userS3Credentials.userId,
+      db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.clerkUserId, userId)),
+    ),
+  );
+
+  return NextResponse.json({ success: true });
 }

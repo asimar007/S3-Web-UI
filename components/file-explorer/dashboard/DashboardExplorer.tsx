@@ -1,4 +1,11 @@
-import { useMemo, useState } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   CloudUpload,
   FolderOpen,
@@ -17,7 +24,7 @@ import ConfirmDeleteModal from "../ConfirmDeleteModal";
 import CreateFolderModal from "../CreateFolderModal";
 import { Details } from "./Details";
 import { filterItems, listItems, type Filter, type Sort } from "./listing";
-import { ObjectItem } from "./ObjectItem";
+import { ObjectItem, type ItemAction } from "./ObjectItem";
 import { ColumnHeaders, Toolbar } from "./Toolbar";
 import { UploadDialog } from "./UploadDialog";
 
@@ -76,9 +83,11 @@ export function DashboardExplorer({
     () => listItems(data, folderContents, expandedFolders, sort),
     [data, folderContents, expandedFolders, sort],
   );
+  // Typing stays instant; a long list catches up right after.
+  const listQuery = useDeferredValue(query);
   const items = useMemo(
-    () => filterItems(all, query, filter),
-    [all, query, filter],
+    () => filterItems(all, listQuery, filter),
+    [all, listQuery, filter],
   );
   const selected = items.find((item) => item.key === selection);
   // Prefixes with more entries in S3. "" is the bucket root.
@@ -91,7 +100,7 @@ export function DashboardExplorer({
     )
     .map((item) => item.key);
   if (data.nextToken) partial.unshift("");
-  const filtered = !!query.trim() || filter !== "All items";
+  const filtered = !!listQuery.trim() || filter !== "All items";
 
   function clearFilters() {
     setQuery("");
@@ -128,6 +137,29 @@ export function DashboardExplorer({
     onDownload,
     downloading: !!selected && downloadingFiles.has(selected.key),
   };
+
+  function onItemAction(action: ItemAction, key: string) {
+    if (action === "details") showDetails(key);
+    if (action === "upload") reviewUpload(key);
+    if (action === "download") onDownload(key);
+    if (action === "delete") setPendingDelete(key);
+    if (action === "toggle") {
+      const expanded = expandedFolders.has(key);
+      if (!expanded) clearFilters();
+      select(expanded ? undefined : key);
+      onToggle(key);
+    }
+  }
+  // Rows get one callback that never changes, so unchanged rows can skip
+  // rendering. The ref keeps it pointed at the newest handlers.
+  const latestAction = useRef(onItemAction);
+  useEffect(() => {
+    latestAction.current = onItemAction;
+  });
+  const rowAction = useCallback(
+    (action: ItemAction, key: string) => latestAction.current(action, key),
+    [],
+  );
 
   const Heading = demo ? "h2" : "h1";
 
@@ -234,31 +266,20 @@ export function DashboardExplorer({
                   : "divide-y max-sm:border-t"
               }
             >
-              {items.map((item) => {
-                const expanded = expandedFolders.has(item.key);
-                return (
-                  <ObjectItem
-                    key={item.key}
-                    item={item}
-                    bucket={bucket.bucketName}
-                    grid={grid}
-                    flat={filtered}
-                    expanded={expanded}
-                    active={selected?.key === item.key}
-                    loading={loadingFolders.has(item.key)}
-                    downloading={downloadingFiles.has(item.key)}
-                    onDetails={() => showDetails(item.key)}
-                    onToggle={() => {
-                      if (!expanded) clearFilters();
-                      select(expanded ? undefined : item.key);
-                      onToggle(item.key);
-                    }}
-                    onDelete={() => setPendingDelete(item.key)}
-                    onUpload={() => reviewUpload(item.key)}
-                    onDownload={() => onDownload(item.key)}
-                  />
-                );
-              })}
+              {items.map((item) => (
+                <ObjectItem
+                  key={item.key}
+                  item={item}
+                  bucket={bucket.bucketName}
+                  grid={grid}
+                  flat={filtered}
+                  expanded={expandedFolders.has(item.key)}
+                  active={selected?.key === item.key}
+                  loading={loadingFolders.has(item.key)}
+                  downloading={downloadingFiles.has(item.key)}
+                  onAction={rowAction}
+                />
+              ))}
             </div>
           ) : (
             <div className="flex min-h-80 flex-col items-center justify-center gap-3 px-5 text-center">

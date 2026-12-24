@@ -1,3 +1,4 @@
+import { memo } from "react";
 import {
   ChevronRight,
   Copy,
@@ -17,6 +18,13 @@ import { copyUri } from "./Details";
 import { menuClass, optionClass } from "./Toolbar";
 import type { Item } from "./listing";
 
+export type ItemAction =
+  | "details"
+  | "toggle"
+  | "upload"
+  | "delete"
+  | "download";
+
 interface ItemProps {
   item: Item;
   bucket: string;
@@ -26,11 +34,7 @@ interface ItemProps {
   expanded: boolean;
   loading: boolean;
   downloading: boolean;
-  onDetails: () => void;
-  onToggle: () => void;
-  onUpload: () => void;
-  onDelete: () => void;
-  onDownload: () => void;
+  onAction: (action: ItemAction, key: string) => void;
 }
 
 function FolderIcon({ open }: { open: boolean }) {
@@ -54,7 +58,7 @@ function FolderIcon({ open }: { open: boolean }) {
   );
 }
 
-export function ObjectItem({
+export const ObjectItem = memo(function ObjectItem({
   item,
   bucket,
   grid,
@@ -63,11 +67,7 @@ export function ObjectItem({
   expanded,
   loading,
   downloading,
-  onDetails,
-  onToggle,
-  onUpload,
-  onDelete,
-  onDownload,
+  onAction,
 }: ItemProps) {
   const { folder, name, key, depth, parent, modified } = item;
   const size = item.size === null ? "—" : formatFileSize(item.size);
@@ -94,7 +94,7 @@ export function ObjectItem({
               }
             : undefined
         }
-        onClick={folder ? onToggle : onDetails}
+        onClick={() => onAction(folder ? "toggle" : "details", key)}
         aria-expanded={folder ? expanded : undefined}
         title={key}
       >
@@ -171,7 +171,7 @@ export function ObjectItem({
           disabled={downloading}
           title={`${action} ${name}`}
           aria-label={`${action} ${name}`}
-          onClick={folder ? onUpload : onDownload}
+          onClick={() => onAction(folder ? "upload" : "download", key)}
         >
           {downloading ? (
             <Loader2 size={16} className="animate-spin" />
@@ -197,7 +197,10 @@ export function ObjectItem({
               sideOffset={4}
               collisionPadding={12}
             >
-              <DropdownMenu.Item className={optionClass} onSelect={onDetails}>
+              <DropdownMenu.Item
+                className={optionClass}
+                onSelect={() => onAction("details", key)}
+              >
                 <Info size={15} />
                 View details
               </DropdownMenu.Item>
@@ -213,7 +216,7 @@ export function ObjectItem({
                   <DropdownMenu.Separator className="my-1 h-px bg-border" />
                   <DropdownMenu.Item
                     className={optionClass}
-                    onSelect={onDelete}
+                    onSelect={() => onAction("delete", key)}
                   >
                     <Trash2 size={15} />
                     Delete file
@@ -226,4 +229,4 @@ export function ObjectItem({
       </div>
     </div>
   );
-}
+});

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import { siteUrl } from "@/lib/site";
 
-const BASE_URL = "https://s3buddy.vercel.app";
-const OG_IMAGE = "https://s3buddy.vercel.app/images/meta.png";
+const OG_IMAGE = `${siteUrl}/images/meta.png`;
 const TITLE = "S3 Buddy - Modern AWS S3 File Manager";
 const DESCRIPTION =
   "Modern, secure AWS S3 file manager with enterprise-grade security. Beautiful interface for S3 bucket management, file uploads, downloads, and organization. Alternative to AWS Console.";
@@ -35,7 +35,7 @@ export const siteMetadata: Metadata = {
   verification: {
     google: "24c34Rx6jo-1JjJvDSNh0oEo1Tg_J8my2TJknJ8WPUM",
   },
-  metadataBase: new URL(BASE_URL),
+  metadataBase: new URL(siteUrl),
   alternates: {
     canonical: "/",
   },
@@ -53,7 +53,7 @@ export const siteMetadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: BASE_URL,
+    url: siteUrl,
     title: TITLE,
     description:
       "Modern, secure AWS S3 file manager with enterprise-grade security. Beautiful interface for S3 bucket management, file uploads, downloads, and organization.",
@@ -83,7 +83,7 @@ export const structuredData = {
   "@type": "SoftwareApplication",
   name: "S3 Buddy",
   description: DESCRIPTION,
-  url: BASE_URL,
+  url: siteUrl,
   applicationCategory: "DeveloperApplication",
   operatingSystem: "Web Browser",
   author: {
