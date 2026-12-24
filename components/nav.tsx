@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { UserButton, SignInButton } from "@clerk/nextjs";
+import { UserButton } from "@clerk/nextjs";
+import Link from "next/link";
+import { authRoutes, dashboardPath } from "@/lib/routes";
 import { Globe, Loader2, Menu, Settings, X } from "lucide-react";
 import { toast } from "sonner";
 import { Brand } from "@/components/brand";
@@ -39,25 +41,24 @@ function LandingNav() {
             {name}
           </a>
         ))}
-        <SignInButton mode="modal">
-          <Button
-            className="sm:hidden"
-            variant="outline"
-            onClick={() => setOpen(false)}
-          >
+        <Button asChild className="sm:hidden" variant="outline">
+          <Link href={authRoutes.signInUrl} onClick={() => setOpen(false)}>
             Log in
-          </Button>
-        </SignInButton>
+          </Link>
+        </Button>
       </div>
       <div className="ml-auto flex items-center gap-2">
-        <SignInButton mode="modal">
-          <Button variant="outline" size="sm" className="hidden sm:inline-flex">
-            Log in
-          </Button>
-        </SignInButton>
-        <SignInButton mode="modal">
-          <Button size="sm">Get started</Button>
-        </SignInButton>
+        <Button
+          asChild
+          variant="outline"
+          size="sm"
+          className="hidden sm:inline-flex"
+        >
+          <Link href={authRoutes.signInUrl}>Log in</Link>
+        </Button>
+        <Button asChild size="sm">
+          <Link href={authRoutes.signUpUrl}>Sign up</Link>
+        </Button>
         <Button
           size="icon"
           variant="ghost"
@@ -167,7 +168,7 @@ export default function NavBar({ landing = false }: { landing?: boolean }) {
   return (
     <header className="sticky top-0 z-20 bg-background/90 backdrop-blur-xl">
       <nav className="page-width flex h-16 items-center gap-2 md:gap-10">
-        <Brand href={landing ? "/" : "/dashboard"} />
+        <Brand href={landing ? "/" : dashboardPath} />
         {landing ? <LandingNav /> : <AccountNav />}
       </nav>
     </header>

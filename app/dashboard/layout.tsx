@@ -1,3 +1,4 @@
+import VaultUnlocker from "@/components/vault-unlocker";
 import NavBar from "@/components/nav";
 
 export default function DashboardLayout({
@@ -7,6 +8,7 @@ export default function DashboardLayout({
 }) {
   return (
     <div className="min-h-screen bg-background">
+      <VaultUnlocker />
       <NavBar />
       {children}
     </div>

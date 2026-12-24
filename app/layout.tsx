@@ -3,7 +3,7 @@ import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { Toaster } from "sonner";
 import { VaultProvider } from "@/components/vault-provider";
-import VaultUnlocker from "@/components/vault-unlocker";
+import { authRoutes, dashboardPath } from "@/lib/routes";
 import { siteMetadata, structuredData } from "@/lib/metadata";
 import "./globals.css";
 
@@ -16,7 +16,23 @@ export default function RootLayout({
 }>) {
   return (
     <ClerkProvider
+      {...authRoutes}
+      signInFallbackRedirectUrl={dashboardPath}
+      signUpFallbackRedirectUrl={dashboardPath}
+      afterSignOutUrl="/"
+      localization={{
+        signIn: {
+          start: { title: "Log in", subtitle: "Welcome back to S3 Buddy." },
+        },
+        signUp: {
+          start: {
+            title: "Create your account",
+            subtitle: "Get started with S3 Buddy.",
+          },
+        },
+      }}
       appearance={{
+        cssLayerName: "components",
         variables: {
           colorPrimary: "#171717",
           colorText: "#171717",
@@ -38,7 +54,6 @@ export default function RootLayout({
             dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
           />
           <VaultProvider>
-            <VaultUnlocker />
             <div className="min-h-screen w-full bg-background">{children}</div>
             <Toaster
               toastOptions={{ style: { boxShadow: "none", borderRadius: 6 } }}

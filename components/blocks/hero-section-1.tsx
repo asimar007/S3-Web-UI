@@ -6,7 +6,8 @@ import {
   KeyRound,
   Plus,
 } from "lucide-react";
-import { SignInButton } from "@clerk/nextjs";
+import Link from "next/link";
+import { authRoutes } from "@/lib/routes";
 import { Button } from "@/components/ui/button";
 import NavBar from "@/components/nav";
 import { BucketDiagram } from "./bucket-diagram";
@@ -73,11 +74,11 @@ export function HeroSection() {
               without opening the AWS Console.
             </p>
             <div className="mt-8 flex flex-wrap gap-2 sm:gap-3">
-              <SignInButton mode="modal">
-                <Button size="lg" className="px-2.5 sm:px-5">
+              <Button asChild size="lg" className="px-2.5 sm:px-5">
+                <Link href={authRoutes.signUpUrl}>
                   Get started <ArrowRight size={16} />
-                </Button>
-              </SignInButton>
+                </Link>
+              </Button>
               <Button
                 asChild
                 variant="outline"
@@ -123,11 +124,11 @@ export function HeroSection() {
           <div>
             <p className="stamp mb-3 text-muted-foreground">How it works</p>
             <h2 className="heading">Connect your bucket</h2>
-            <SignInButton mode="modal">
-              <Button className="mt-6">
+            <Button asChild className="mt-6">
+              <Link href={authRoutes.signUpUrl}>
                 Get started <ArrowRight size={16} />
-              </Button>
-            </SignInButton>
+              </Link>
+            </Button>
           </div>
           <ol className="space-y-6">
             {[

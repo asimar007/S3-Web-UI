@@ -1,13 +1,14 @@
-import { currentUser } from "@clerk/nextjs/server";
+import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { HeroSection } from "@/components/blocks/hero-section-1";
 import FooterSection from "@/components/ui/footer";
+import { dashboardPath } from "@/lib/routes";
 
 export default async function HomePage() {
-  const user = await currentUser();
+  const { userId } = await auth();
 
-  if (user) {
-    redirect("/dashboard");
+  if (userId) {
+    redirect(dashboardPath);
   }
 
   return (

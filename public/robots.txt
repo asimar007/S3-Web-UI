@@ -3,8 +3,8 @@ Allow: /
 
 # Disallow authentication and API routes
 Disallow: /api/
-Disallow: /sign-in
-Disallow: /sign-up
+Disallow: /login
+Disallow: /signup
 Disallow: /dashboard
 
 # Sitemap location
