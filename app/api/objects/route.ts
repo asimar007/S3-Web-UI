@@ -14,11 +14,11 @@ export const GET = withS3(async (request, { client, bucketName }) => {
   );
 
   return NextResponse.json({
-    files: result.Contents?.map((e) => ({
+    files: (result.Contents ?? []).map((e) => ({
       Key: e.Key,
       Size: e.Size,
       LastModified: e.LastModified,
     })),
-    folders: result.CommonPrefixes?.map((e) => e.Prefix) || [],
+    folders: (result.CommonPrefixes ?? []).map((e) => e.Prefix),
   });
 });

@@ -10,6 +10,14 @@ import { ExplorerView } from "./ExplorerView";
 import { S3Response } from "./types";
 import { formatFileSize } from "./utils";
 
+// Older listings can omit files when a prefix contains only subfolders.
+function normalizeListing(listing: Partial<S3Response> | null): S3Response {
+  return {
+    files: Array.isArray(listing?.files) ? listing.files : [],
+    folders: Array.isArray(listing?.folders) ? listing.folders : [],
+  };
+}
+
 export default function FileExplorer() {
   const [data, setData] = useState<S3Response>({ files: [], folders: [] });
   const [loading, setLoading] = useState(true);
@@ -66,8 +74,7 @@ export default function FileExplorer() {
       setLoading(false);
       return;
     }
-    const result: S3Response = await response.json();
-    setData(result || { files: [], folders: [] });
+    setData(normalizeListing(await response.json()));
     setLoading(false);
   };
 
@@ -82,7 +89,7 @@ export default function FileExplorer() {
       `/api/objects?prefix=${encodeURIComponent(folderPath)}`,
     );
     if (response.ok) {
-      const result: S3Response = await response.json();
+      const result = normalizeListing(await response.json());
       setFolderContents((prev) => new Map(prev).set(folderPath, result));
     }
     setLoadingFolders((prev) => {
