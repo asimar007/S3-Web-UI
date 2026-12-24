@@ -3,14 +3,15 @@ import { pgTable, text, timestamp, serial } from "drizzle-orm/pg-core";
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   clerkUserId: text("clerk_user_id").unique().notNull(),
-  email: text("email").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const userS3Credentials = pgTable("user_s3_credentials", {
   id: serial("id").primaryKey(),
-  userId: serial("user_id").references(() => users.id),
+  userId: serial("user_id")
+    .references(() => users.id)
+    .unique(),
   encryptedBlob: text("encrypted_blob"),
   vaultSalt: text("vault_salt"),
   awsRegion: text("aws_region").notNull(),

@@ -149,30 +149,13 @@
 }
 
 @layer components {
-  .file-row {
-    --tree-indent: 10px;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 72px;
-    align-items: center;
-    gap: 12px;
-    padding: 8px 16px;
-  }
   .file-meta {
     font:
       12px/1.5 var(--font-geist-mono),
       monospace;
     color: var(--muted-foreground);
   }
-  @media (min-width: 640px) {
-    .file-row {
-      --tree-indent: 20px;
-      grid-template-columns: minmax(0, 1fr) 15% minmax(180px, 26%) 88px;
-      padding-inline: 24px;
-    }
-  }
-}
 
-@layer components {
   .object-row {
     --object-indent: 10px;
     grid-template-columns: minmax(0, 1fr) 64px;

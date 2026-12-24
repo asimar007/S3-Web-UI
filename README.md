@@ -36,7 +36,7 @@ _Intuitive file explorer interface with drag-and-drop uploads, folder navigation
 
 ## About
 
-S3 Buddy is a modern web application that provides an enterprise-grade interface for Amazon S3 storage management. Built with Next.js 15 and React 19, it offers a secure, encrypted credential management system and a beautiful user interface that makes S3 operations intuitive for both technical and non-technical users.
+S3 Buddy is a modern web application that provides an enterprise-grade interface for Amazon S3 storage management. Built with Next.js 16 and React 19, it offers a secure, encrypted credential management system and a beautiful user interface that makes S3 operations intuitive for both technical and non-technical users.
 
 The application addresses the core problem of AWS Console's complex interface by providing:
 
@@ -52,13 +52,11 @@ The application addresses the core problem of AWS Console's complex interface by
 
 ### Frontend
 
-- **Next.js 15** - React framework with App Router and Server Components
+- **Next.js 16** - React framework with App Router and Server Components
 
 - **React 19** - Latest React with concurrent features
 
 - **Tailwind CSS v4** - Utility-first CSS framework
-
-- **Framer Motion** - Smooth animations and transitions
 
 - **Radix UI** - Accessible UI components
 
@@ -78,7 +76,7 @@ The application addresses the core problem of AWS Console's complex interface by
 
 - **Clerk** - Modern authentication and user management
 
-- **Crypto-JS** - AES encryption for credential storage
+- **Web Crypto API** - AES-GCM encryption for credential storage, in the browser
 
 - **Middleware Protection** - Route-based security
 
@@ -150,7 +148,7 @@ The application addresses the core problem of AWS Console's complex interface by
 
 ### Technical Skills
 
-- **Next.js 15 Mastery** - Leveraged the latest App Router patterns and Server Components
+- **Next.js 16 Mastery** - Leveraged the latest App Router patterns and Server Components
 
 - **AWS S3 Integration** - Implemented secure S3 operations with presigned URLs and proper credential management
 
@@ -198,9 +196,9 @@ The application addresses the core problem of AWS Console's complex interface by
 
 Before running this project, make sure you have the following installed:
 
-- **Node.js** (>= 18.x)
+- **Node.js** (>= 20.9)
 
-- **npm** / **yarn** / **pnpm** / **bun**
+- **Bun**
 
 - **AWS Account** with S3 access
 
@@ -215,25 +213,17 @@ Before running this project, make sure you have the following installed:
 ```bash
 git clone https://github.com/asimar007/S3-Web-UI.git
 
-cd s3-ui
+cd S3-Web-UI
 ```
 
 2.  **Install dependencies**
 
 ```bash
-npm install
-
-# or
-
-yarn install
-
-# or
-
-pnpm install
+bun install
 ```
 
 3.  **Set up environment variables**
-    Create a `.env.local` file in the root directory:
+    Create a `.env` file in the root directory (`cp .env.example .env`):
 
 ```env
 # Clerk Authentication
@@ -242,32 +232,23 @@ CLERK_SECRET_KEY=your_clerk_secret_key
 
 # Database
 DATABASE_URL=your_neon_postgresql_connection_string
-
-# Encryption
-ENCRYPTION_SECRET=your_32_character_encryption_secret
 ```
 
 4.  **Set up the database**
 
 ```bash
-# Generate database migrations
-
-npm run db:generate
-
 # Push schema to database
 
-npm run db:push
+bun run db:push
 
 # (Optional) Open database studio
-npm run db:studio
+bun run db:studio
 ```
 
 5.  **Start the development server**
 
 ```bash
-npm run dev
-# or
-yarn dev
+bun run dev
 ```
 
 6.  **Open your browser**
@@ -279,8 +260,8 @@ Navigate to [http://localhost:3000](http://localhost:3000) to see the applicatio
 ```bash
 # Build the application
 
-npm  run  build
+bun run build
 
 # Start production server
-npm  run  start
+bun run start
 ```

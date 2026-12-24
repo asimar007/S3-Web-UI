@@ -1,6 +1,5 @@
 "use client";
 
-import { useUser } from "@clerk/nextjs";
 import { useState } from "react";
 import { toast } from "sonner";
 import { encryptVault } from "@/lib/crypto-client";
@@ -14,14 +13,12 @@ export function useCredentialSetup({
   onSetupComplete,
 }: UseCredentialSetupProps) {
   const { setVaultData, bucket } = useVault();
-  const { user } = useUser();
 
   const [formData, setFormData] = useState({
     awsAccessKeyId: "",
     awsSecretAccessKey: "",
     awsRegion: bucket?.awsRegion ?? "ap-south-1",
     bucketName: bucket?.bucketName ?? "",
-    email: user?.primaryEmailAddress?.emailAddress ?? "",
   });
 
   const [vaultPassword, setVaultPassword] = useState("");
@@ -70,7 +67,6 @@ export function useCredentialSetup({
         vaultSalt,
         awsRegion: formData.awsRegion,
         bucketName: formData.bucketName,
-        email: formData.email,
       };
 
       const response = await fetch("/api/user/setup", {
@@ -82,8 +78,10 @@ export function useCredentialSetup({
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Setup failed");
+        const errorData = await response.json().catch(() => null);
+        throw new Error(
+          errorData?.error || "Could not save your credentials. Try again.",
+        );
       }
 
       // Update context and unlock

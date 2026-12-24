@@ -10,26 +10,43 @@ interface AWSCredentials {
   secretAccessKey: string;
 }
 
+function forgetPin() {
+  try {
+    sessionStorage.removeItem("vault_password");
+  } catch {
+    // Storage can be disabled, so there is nothing to forget.
+  }
+}
+
 export function useVaultState() {
   const [credentials, setCredentials] = useState<AWSCredentials | null>(null);
   const [vaultBlob, setVaultBlob] = useState<string | null>(null);
   const [vaultSalt, setVaultSalt] = useState<string | null>(null);
   const [bucket, setBucket] = useState<BucketConfig | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  // The user whose vault lookup has finished, successfully or not.
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   const { isLoaded, userId } = useAuth();
+  const isLoading = !isLoaded || (!!userId && loadedFor !== userId);
 
   useEffect(() => {
+    let stale = false;
+
     async function fetchBlob() {
-      if (!isLoaded || !userId) {
-        if (isLoaded && !userId) setIsLoading(false);
-        return;
-      }
+      if (!isLoaded || !userId) return;
 
       try {
         const res = await fetch("/api/user/credentials");
+        // Only 404 means "no vault yet". Offering setup after any other failure
+        // would let the user overwrite a vault that still exists.
+        if (!res.ok && res.status !== 404) {
+          throw new Error(`Credentials request failed: ${res.status}`);
+        }
         if (res.ok) {
           const data = await res.json();
+          if (stale) return;
           setBucket({
             bucketName: data.bucketName,
             awsRegion: data.awsRegion,
@@ -39,30 +56,33 @@ export function useVaultState() {
             setVaultBlob(data.encryptedBlob);
             setVaultSalt(data.vaultSalt);
 
-            const storedPassword = sessionStorage.getItem("vault_password");
-            if (storedPassword) {
-              try {
+            try {
+              const storedPassword = sessionStorage.getItem("vault_password");
+              if (storedPassword) {
                 const decrypted = await decryptVault(
                   data.encryptedBlob,
                   storedPassword,
                   data.vaultSalt,
                 );
+                if (stale) return;
                 if (decrypted && decrypted.awsAccessKeyId) {
                   setCredentials({
                     accessKeyId: decrypted.awsAccessKeyId,
                     secretAccessKey: decrypted.awsSecretAccessKey,
                   });
                 }
-              } catch {
-                sessionStorage.removeItem("vault_password");
               }
+            } catch {
+              // Not a load failure: the vault is here, so ask for the PIN.
+              forgetPin();
             }
           }
         }
       } catch (error) {
         console.error("Failed to fetch vault data", error);
+        if (!stale) setLoadFailed(true);
       } finally {
-        setIsLoading(false);
+        if (!stale) setLoadedFor(userId);
       }
     }
 
@@ -73,11 +93,22 @@ export function useVaultState() {
       setVaultSalt(null);
       setCredentials(null);
       setBucket(null);
-      sessionStorage.removeItem("vault_password");
+      setLoadedFor(null);
+      setLoadFailed(false);
+      forgetPin();
     }
 
     fetchBlob();
-  }, [isLoaded, userId]);
+    return () => {
+      stale = true;
+    };
+  }, [isLoaded, userId, attempt]);
+
+  function retryLoad() {
+    setLoadFailed(false);
+    setLoadedFor(null);
+    setAttempt((n) => n + 1);
+  }
 
   const isLocked = !!vaultBlob && !credentials;
 
@@ -91,7 +122,7 @@ export function useVaultState() {
 
   function lockVault() {
     setCredentials(null);
-    sessionStorage.removeItem("vault_password");
+    forgetPin();
   }
 
   const unlockVault = async (password: string) => {
@@ -141,5 +172,7 @@ export function useVaultState() {
     hasCredentials: bucket !== null,
     bucket,
     isLoading,
+    loadFailed,
+    retryLoad,
   };
 }

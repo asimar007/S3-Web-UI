@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -9,12 +9,20 @@ import { useVault } from "@/components/vault-provider";
 import { DashboardExplorer } from "./dashboard/DashboardExplorer";
 import { S3Response } from "./types";
 
-// Older listings can omit files when a prefix contains only subfolders.
-function normalizeListing(listing: Partial<S3Response> | null): S3Response {
+const UPLOADS_AT_ONCE = 4;
+
+const countEntries = (listing?: S3Response) =>
+  listing ? listing.files.length + listing.folders.length : 0;
+
+/** Adds a page to a listing. An uploaded file may already be shown, so dedupe. */
+function appendPage(listing: S3Response, page: S3Response): S3Response {
+  const files = new Map(
+    [...listing.files, ...page.files].map((file) => [file.Key, file]),
+  );
   return {
-    files: Array.isArray(listing?.files) ? listing.files : [],
-    truncated: listing?.truncated === true,
-    folders: Array.isArray(listing?.folders) ? listing.folders : [],
+    files: Array.from(files.values()),
+    folders: Array.from(new Set([...listing.folders, ...page.folders])),
+    nextToken: page.nextToken,
   };
 }
 
@@ -36,6 +44,15 @@ export default function FileExplorer() {
   );
   const { credentials, bucket } = useVault();
 
+  // Locking the vault or switching buckets unmounts this and stops the queue.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   useEffect(() => {
     if (credentials) {
       fetchObjects();
@@ -44,7 +61,7 @@ export default function FileExplorer() {
   }, [credentials]);
 
   const authenticatedFetch = async (url: string, options: RequestInit = {}) => {
-    if (!credentials) {
+    if (!credentials || !bucket) {
       throw new Error("Vault is locked or missing credentials");
     }
 
@@ -54,24 +71,39 @@ export default function FileExplorer() {
         ...options.headers,
         "x-aws-access-key-id": credentials.accessKeyId,
         "x-aws-secret-access-key": credentials.secretAccessKey,
+        "x-s3-bucket": encodeURIComponent(bucket.bucketName),
       },
     });
   };
 
-  async function readListing(prefix = "") {
-    const suffix = prefix ? `?prefix=${encodeURIComponent(prefix)}` : "";
-    const response = await authenticatedFetch(`/api/objects${suffix}`);
-    const result = await response.json();
-    if (!response.ok)
-      throw new Error(result.error || "Could not load bucket contents");
-    return normalizeListing(result);
+  async function readPage(prefix: string, token?: string): Promise<S3Response> {
+    const params = new URLSearchParams();
+    if (prefix) params.set("prefix", prefix);
+    if (token) params.set("token", token);
+    const response = await authenticatedFetch(`/api/objects?${params}`);
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result)
+      throw new Error(result?.error || "Could not load bucket contents");
+    return result;
+  }
+
+  /** Reads from the start, keeping at least as many entries as were shown. */
+  async function readListing(prefix: string, shown = 0) {
+    let listing = await readPage(prefix);
+    while (listing.nextToken && countEntries(listing) < shown) {
+      listing = appendPage(
+        listing,
+        await readPage(prefix, listing.nextToken),
+      );
+    }
+    return listing;
   }
 
   async function fetchObjects({ silent = false } = {}) {
     if (!silent) setLoading(true);
     setError(null);
     try {
-      setData(await readListing());
+      setData(await readListing("", countEntries(data)));
     } catch (error) {
       const message =
         error instanceof Error
@@ -92,7 +124,10 @@ export default function FileExplorer() {
       return;
     setLoadingFolders((prev) => new Set(prev).add(folderPath));
     try {
-      const listing = await readListing(folderPath);
+      const listing = await readListing(
+        folderPath,
+        countEntries(folderContents.get(folderPath)),
+      );
       setFolderContents((prev) => new Map(prev).set(folderPath, listing));
     } catch {
       toast.error(`Could not load ${folderPath}`);
@@ -106,6 +141,26 @@ export default function FileExplorer() {
       setLoadingFolders((prev) => {
         const next = new Set(prev);
         next.delete(folderPath);
+        return next;
+      });
+    }
+  }
+
+  async function loadMore(prefix: string) {
+    const token = (prefix ? folderContents.get(prefix) : data)?.nextToken;
+    if (!token || loadingFolders.has(prefix)) return;
+    setLoadingFolders((prev) => new Set(prev).add(prefix));
+    try {
+      const page = await readPage(prefix, token);
+      patchScope(prefix, (scope) => appendPage(scope, page));
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Could not load more items",
+      );
+    } finally {
+      setLoadingFolders((prev) => {
+        const next = new Set(prev);
+        next.delete(prefix);
         return next;
       });
     }
@@ -157,56 +212,75 @@ export default function FileExplorer() {
     }
   };
 
-  const handleFileUpload = async (folderPath: string, file: File) => {
+  async function uploadFile(key: string, file: File) {
+    const response = await authenticatedFetch(
+      `/api/upload?key=${encodeURIComponent(key)}`,
+    );
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result) throw new Error(result?.error);
+
+    const putResponse = await fetch(result.url, {
+      method: "PUT",
+      body: file,
+      headers: { "Content-Type": file.type },
+    });
+    if (!putResponse.ok) throw new Error("S3 rejected the upload");
+  }
+
+  const handleFileUpload = async (folderPath: string, files: File[]) => {
     if (!credentials) return;
-    const fullKey = `${folderPath}${file.name}`;
-    setUploadingFiles((prev) => new Set(prev).add(fullKey));
+    const queue = files.map((file) => ({ key: folderPath + file.name, file }));
+    const uploaded: string[] = [];
+    const failed: string[] = [];
+    let reason: string | undefined;
+    setUploadingFiles((prev) => new Set([...prev, ...queue.map((q) => q.key)]));
 
-    try {
-      const uploadResponse = await authenticatedFetch(
-        `/api/upload?key=${encodeURIComponent(fullKey)}`,
-      );
-      if (!uploadResponse.ok) {
-        const errorData = await uploadResponse.json();
-        toast.error(errorData.error || `Could not upload ${file.name}`);
-        return;
+    async function work() {
+      while (mounted.current) {
+        const next = queue.shift();
+        if (!next) return;
+        const { key, file } = next;
+        try {
+          await uploadFile(key, file);
+          uploaded.push(file.name);
+          // The row we add is accurate, so the listing needs no reload.
+          patchScope(folderPath, (scope) => ({
+            ...scope,
+            files: [
+              ...scope.files.filter((f) => f.Key !== key),
+              {
+                Key: key,
+                Size: file.size,
+                LastModified: new Date().toISOString(),
+              },
+            ],
+          }));
+        } catch (error) {
+          console.error(error);
+          failed.push(file.name);
+          // A TypeError is the browser's own "Failed to fetch", no help to users.
+          if (error instanceof Error && !(error instanceof TypeError))
+            reason ||= error.message;
+        } finally {
+          setUploadingFiles((prev) => {
+            const newSet = new Set(prev);
+            newSet.delete(key);
+            return newSet;
+          });
+        }
       }
-
-      const { url } = await uploadResponse.json();
-      const putResponse = await fetch(url, {
-        method: "PUT",
-        body: file,
-        headers: { "Content-Type": file.type },
-      });
-
-      if (!putResponse.ok) {
-        toast.error(`Could not upload ${file.name}`);
-        return;
-      }
-
-      patchScope(folderPath, (scope) => ({
-        ...scope,
-        files: [
-          ...scope.files.filter((f) => f.Key !== fullKey),
-          {
-            Key: fullKey,
-            Size: file.size,
-            LastModified: new Date().toISOString(),
-          },
-        ],
-      }));
-      toast.success(`Uploaded ${file.name}`);
-      revalidate(folderPath);
-    } catch (error) {
-      console.error(error);
-      toast.error(`Could not upload ${file.name}`);
-    } finally {
-      setUploadingFiles((prev) => {
-        const newSet = new Set(prev);
-        newSet.delete(fullKey);
-        return newSet;
-      });
     }
+    await Promise.all(Array.from({ length: UPLOADS_AT_ONCE }, work));
+
+    const label = (names: string[]) =>
+      names.length === 1 ? names[0] : `${names.length} files`;
+    if (uploaded.length) toast.success(`Uploaded ${label(uploaded)}`);
+    if (failed.length)
+      toast.error(`Could not upload ${label(failed)}`, { description: reason });
+    if (queue.length)
+      toast.warning(
+        `Upload stopped. Not uploaded: ${label(queue.map((q) => q.file.name))}`,
+      );
   };
 
   const handleFileDownload = async (fileKey: string) => {
@@ -372,6 +446,7 @@ export default function FileExplorer() {
       uploadingFiles={uploadingFiles}
       onToggle={toggleFolder}
       onFileUpload={handleFileUpload}
+      onLoadMore={loadMore}
       onDownload={handleFileDownload}
       onDelete={handleFileDelete}
       onCreateFolder={handleCreateFolder}

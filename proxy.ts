@@ -1,4 +1,5 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
 
 import { authRoutes, dashboardPath } from "@/lib/routes";
 
@@ -9,6 +10,10 @@ const isProtectedRoute = createRouteMatcher([
 
 export default clerkMiddleware(async (auth, req) => {
   if (isProtectedRoute(req)) await auth.protect();
+  // Here rather than in the page, so the landing page can stay static.
+  if (req.nextUrl.pathname === "/" && (await auth()).userId) {
+    return NextResponse.redirect(new URL(dashboardPath, req.url));
+  }
 }, authRoutes);
 
 export const config = {

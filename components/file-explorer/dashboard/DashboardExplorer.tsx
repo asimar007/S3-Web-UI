@@ -33,8 +33,11 @@ interface DashboardProps {
   onDownload: (key: string) => void;
   onDelete: (key: string) => void;
   onCreateFolder: (name: string) => void;
-  onFileUpload: (prefix: string, file: File) => void;
-  onRefresh: () => Promise<void>;
+  onFileUpload: (prefix: string, files: File[]) => void;
+  onLoadMore?: (prefix: string) => void;
+  onRefresh?: () => Promise<void>;
+  /** Landing page preview: sample data, nothing to refresh. */
+  demo?: boolean;
 }
 
 export function DashboardExplorer({
@@ -50,7 +53,9 @@ export function DashboardExplorer({
   onDelete,
   onCreateFolder,
   onFileUpload,
+  onLoadMore,
   onRefresh,
+  demo,
 }: DashboardProps) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("All items");
@@ -76,14 +81,16 @@ export function DashboardExplorer({
     [all, query, filter],
   );
   const selected = items.find((item) => item.key === selection);
-  const truncated =
-    data.truncated ||
-    all.some(
+  // Prefixes with more entries in S3. "" is the bucket root.
+  const partial = all
+    .filter(
       (item) =>
         item.folder &&
         expandedFolders.has(item.key) &&
-        folderContents.get(item.key)?.truncated,
-    );
+        folderContents.get(item.key)?.nextToken,
+    )
+    .map((item) => item.key);
+  if (data.nextToken) partial.unshift("");
   const filtered = !!query.trim() || filter !== "All items";
 
   function clearFilters() {
@@ -105,6 +112,7 @@ export function DashboardExplorer({
     setUpload({ prefix, files });
   }
   async function refresh() {
+    if (!onRefresh) return;
     setRefreshing(true);
     try {
       await onRefresh();
@@ -121,13 +129,15 @@ export function DashboardExplorer({
     downloading: !!selected && downloadingFiles.has(selected.key),
   };
 
+  const Heading = demo ? "h2" : "h1";
+
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-5 sm:mb-8">
         <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-between">
-          <h1 className="text-[clamp(34px,4vw,44px)] leading-[1.1] font-[450] tracking-[-.055em]">
+          <Heading className="text-[clamp(34px,4vw,44px)] leading-[1.1] font-[450] tracking-[-.055em]">
             File explorer
-          </h1>
+          </Heading>
           <Button
             size="icon"
             variant="ghost"
@@ -139,16 +149,21 @@ export function DashboardExplorer({
           </Button>
         </div>
         <div className="flex items-center gap-2 max-sm:w-full">
-          <Button
-            size="icon"
-            variant="outline"
-            title="Refresh listing"
-            aria-label="Refresh listing"
-            disabled={refreshing || loadingFolders.size > 0}
-            onClick={refresh}
-          >
-            <RefreshCw size={16} className={cn(refreshing && "animate-spin")} />
-          </Button>
+          {onRefresh && (
+            <Button
+              size="icon"
+              variant="outline"
+              title="Refresh listing"
+              aria-label="Refresh listing"
+              disabled={refreshing || loadingFolders.size > 0}
+              onClick={refresh}
+            >
+              <RefreshCw
+                size={16}
+                className={cn(refreshing && "animate-spin")}
+              />
+            </Button>
+          )}
           <Button
             variant="outline"
             className="max-sm:flex-1 max-sm:px-2 max-[360px]:gap-1"
@@ -270,11 +285,32 @@ export function DashboardExplorer({
               </Button>
             </div>
           )}
-          {truncated && (
-            <p className="border-t p-4 text-sm text-muted-foreground">
-              S3 returned a partial listing. Search and totals cover only the
-              items shown.
-            </p>
+          {partial.length > 0 && (
+            <div className="space-y-3 border-t p-4 text-sm text-muted-foreground">
+              <p>
+                There are more items in S3. Search and totals cover only the
+                items shown.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {partial.map((prefix) => (
+                  <Button
+                    key={prefix}
+                    variant="outline"
+                    size="sm"
+                    className="max-w-full"
+                    disabled={refreshing || loadingFolders.has(prefix)}
+                    onClick={() => onLoadMore?.(prefix)}
+                  >
+                    {loadingFolders.has(prefix) && (
+                      <Loader2 size={14} className="animate-spin" />
+                    )}
+                    <span className="truncate">
+                      Load more from {prefix || "bucket root"}
+                    </span>
+                  </Button>
+                ))}
+              </div>
+            </div>
           )}
           <div
             role="status"
@@ -334,7 +370,7 @@ export function DashboardExplorer({
           onClose={() => setUpload(null)}
           onUpload={(files) => {
             clearFilters();
-            for (const file of files) onFileUpload(upload.prefix, file);
+            onFileUpload(upload.prefix, files);
             setUpload(null);
           }}
         />
@@ -348,6 +384,7 @@ export function DashboardExplorer({
         }}
       />
       <ConfirmDeleteModal
+        demo={demo}
         fileKey={pendingDelete}
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => {

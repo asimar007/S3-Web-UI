@@ -3,9 +3,8 @@
 import { useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { toast } from "sonner";
-import { ExplorerView } from "@/components/file-explorer/ExplorerView";
+import { DashboardExplorer } from "@/components/file-explorer/dashboard/DashboardExplorer";
 import type { S3Response } from "@/components/file-explorer/types";
-import { formatFileSize } from "@/components/file-explorer/utils";
 
 const initialFolders = ["assets/", "documents/", "backups/"];
 const sampleData = {
@@ -76,7 +75,7 @@ export function ExplorerDemo() {
           <RotateCcw size={14} /> Reset
         </button>
       </div>
-      <ExplorerView
+      <DashboardExplorer
         demo
         bucket={{ bucketName: "studio-assets", awsRegion: "us-east-1" }}
         data={listing("")}
@@ -87,7 +86,6 @@ export function ExplorerDemo() {
         loadingFolders={idle}
         downloadingFiles={idle}
         uploadingFiles={idle}
-        deletingFiles={idle}
         onToggle={(folder) => {
           const next = new Set(expanded);
           if (next.has(folder)) next.delete(folder);
@@ -103,24 +101,20 @@ export function ExplorerDemo() {
           setFolders([...folders, name + "/"].sort());
         }}
         onDelete={(key) => setFiles(files.filter((item) => item.key !== key))}
-        onFileUpload={(prefix, blob) => {
-          if (!blob.size) {
-            toast.error("Choose a non-empty file for this demo");
-            return;
-          }
-          const key = prefix + blob.name;
+        onFileUpload={(prefix, blobs) => {
           const modified = new Date().toISOString();
+          const added = blobs.map((blob) => ({
+            key: prefix + blob.name,
+            blob,
+            modified,
+          }));
+          const keys = new Set(added.map((item) => item.key));
           setFiles((prev) => [
-            ...prev.filter((item) => item.key !== key),
-            { key, blob, modified },
+            ...prev.filter((item) => !keys.has(item.key)),
+            ...added,
           ]);
           if (prefix) setExpanded(new Set(expanded).add(prefix));
         }}
-        getFolderDisplaySize={(folder) =>
-          formatFileSize(
-            listing(folder).files.reduce((sum, file) => sum + file.Size, 0),
-          )
-        }
       />
     </section>
   );

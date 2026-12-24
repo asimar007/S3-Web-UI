@@ -47,7 +47,7 @@ test("inline expansion ignores folder markers and sums nested sizes once", () =>
 test("unknown and partial descendants leave parent sizes unknown", () => {
   const partial = new Map([["images/", children]]);
   expect(listItems(root, partial, expanded, sort)[0].size).toBeNull();
-  partial.set("images/raw/", { ...nested, truncated: true });
+  partial.set("images/raw/", { ...nested, nextToken: "more" });
   expect(listItems(root, partial, expanded, sort)[0].size).toBeNull();
 });
 test("size and date sorts preserve folder order and do not mutate source data", () => {

@@ -49,7 +49,7 @@ export function listItems(
   function folderSize(key: string): number | null {
     if (sizes.has(key)) return sizes.get(key) ?? null;
     const listing = contents.get(key);
-    if (!listing || listing.truncated) return null;
+    if (!listing || listing.nextToken) return null;
     sizes.set(key, null);
     let size = listing.files.reduce((sum, file) => sum + file.Size, 0);
     for (const subfolder of listing.folders) {

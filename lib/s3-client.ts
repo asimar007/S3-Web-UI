@@ -4,11 +4,11 @@ import { auth } from "@clerk/nextjs/server";
 import { db } from "@/lib/db/connection";
 import { users, userS3Credentials } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
+import { describeS3Error } from "@/lib/s3-error";
 
 export interface S3Context {
   client: S3Client;
   bucketName: string;
-  userId: string;
 }
 
 type S3Handler = (
@@ -19,6 +19,7 @@ type S3Handler = (
 /**
  * Wraps a route handler with Clerk auth and per-request S3 client construction.
  * AWS keys arrive in headers (zero-knowledge); region and bucket come from the DB.
+ * Handler failures become JSON errors, so the client can always show a reason.
  */
 export function withS3(handler: S3Handler) {
   return async (request: NextRequest) => {
@@ -36,29 +37,50 @@ export function withS3(handler: S3Handler) {
       );
     }
 
-    const result = await db
-      .select({
-        awsRegion: userS3Credentials.awsRegion,
-        bucketName: userS3Credentials.bucketName,
-      })
-      .from(users)
-      .innerJoin(userS3Credentials, eq(users.id, userS3Credentials.userId))
-      .where(eq(users.clerkUserId, userId))
-      .limit(1);
+    try {
+      const result = await db
+        .select({
+          awsRegion: userS3Credentials.awsRegion,
+          bucketName: userS3Credentials.bucketName,
+        })
+        .from(users)
+        .innerJoin(userS3Credentials, eq(users.id, userS3Credentials.userId))
+        .where(eq(users.clerkUserId, userId))
+        .limit(1);
 
-    if (result.length === 0) {
+      if (result.length === 0) {
+        return NextResponse.json(
+          { error: "No S3 credentials found. Please set up your AWS credentials." },
+          { status: 404 },
+        );
+      }
+
+      const { awsRegion, bucketName } = result[0];
+
+      // Another tab may have switched buckets. Never act on the wrong one.
+      const expected = request.headers.get("x-s3-bucket");
+      if (expected !== null && expected !== encodeURIComponent(bucketName)) {
+        return NextResponse.json(
+          { error: "Your connected bucket changed. Reload the page." },
+          { status: 409 },
+        );
+      }
+
+      const client = new S3Client({
+        region: awsRegion,
+        credentials: { accessKeyId, secretAccessKey },
+      });
+
+      return await handler(request, { client, bucketName });
+    } catch (error) {
+      // Log only name and message: AWS error objects also carry the access key ID.
+      const { name, message } = error as Error;
+      console.error("S3 request failed for user:", userId, name, message);
+      const failure = describeS3Error(error);
       return NextResponse.json(
-        { error: "No S3 credentials found. Please set up your AWS credentials." },
-        { status: 404 },
+        { error: failure.message },
+        { status: failure.status },
       );
     }
-
-    const { awsRegion, bucketName } = result[0];
-    const client = new S3Client({
-      region: awsRegion,
-      credentials: { accessKeyId, secretAccessKey },
-    });
-
-    return handler(request, { client, bucketName, userId });
   };
 }

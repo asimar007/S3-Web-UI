@@ -51,7 +51,6 @@ export default function CredentialSetup({
         <form onSubmit={handleSubmit} className="space-y-4">
           {(
             [
-              ["email", "Email", "email", "you@example.com"],
               ["awsAccessKeyId", "AWS access key ID", "text", "AKIA…"],
               [
                 "awsSecretAccessKey",
@@ -67,7 +66,7 @@ export default function CredentialSetup({
                 id={field}
                 type={type}
                 placeholder={placeholder}
-                autoComplete={type === "email" ? "email" : "off"}
+                autoComplete="off"
                 value={formData[field]}
                 onChange={(e) => handleInputChange(field, e.target.value)}
                 required

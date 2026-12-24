@@ -7,7 +7,8 @@ export interface S3Object {
 export interface S3Response {
   files: S3Object[];
   folders: string[];
-  truncated?: boolean;
+  /** Set when S3 has more entries after this listing. */
+  nextToken?: string;
 }
 
 export interface BucketConfig {

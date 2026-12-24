@@ -1,13 +1,22 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import FileExplorer from "@/components/file-explorer/FileExplorer";
 import CredentialSetup from "@/components/credential-setup";
 import { Artwork } from "@/components/file-explorer/dashboard/Artwork";
 import { useVault } from "@/components/vault-provider";
 
 export default function AuthenticatedApp() {
-  const { hasCredentials, isLoading, isLocked, bucket } = useVault();
+  const {
+    hasCredentials,
+    isLoading,
+    isLocked,
+    bucket,
+    loadFailed,
+    retryLoad,
+  } = useVault();
 
   if (isLoading) {
     return (
@@ -16,6 +25,23 @@ export default function AuthenticatedApp() {
         role="status"
       >
         <Loader2 className="size-4 animate-spin" /> Checking credentials
+      </main>
+    );
+  }
+
+  if (loadFailed) {
+    return (
+      <main className="page-width py-8 sm:py-12">
+        <Alert variant="destructive">
+          <AlertDescription className="flex flex-col items-start gap-3">
+            <span>
+              We couldn’t load your vault. Your saved keys haven’t changed.
+            </span>
+            <Button variant="outline" size="sm" onClick={retryLoad}>
+              Try again
+            </Button>
+          </AlertDescription>
+        </Alert>
       </main>
     );
   }
