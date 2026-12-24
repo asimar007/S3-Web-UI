@@ -1,4 +1,4 @@
-import type { useSignIn, useSignUp } from "@clerk/nextjs";
+import type { useSignIn, useSignUp } from "@clerk/nextjs/legacy";
 import { isClerkAPIResponseError } from "@clerk/nextjs/errors";
 import { dashboardPath } from "@/lib/routes";
 
@@ -6,23 +6,10 @@ export type Mode = "login" | "signup" | "reset";
 type SignIn = NonNullable<ReturnType<typeof useSignIn>["signIn"]>;
 type SignUp = NonNullable<ReturnType<typeof useSignUp>["signUp"]>;
 
-type Factor =
-  | { strategy: "email_code"; emailAddressId: string; safeIdentifier: string }
-  | { strategy: "phone_code"; phoneNumberId: string; safeIdentifier: string }
-  | { strategy: "totp" | "backup_code" };
-
-// Clerk v6's types predate email codes for Device Trust challenges.
-type DeviceVerification = {
-  supportedSecondFactors: Factor[] | null;
-  prepareSecondFactor(options: {
-    strategy: "email_code";
-    emailAddressId: string;
-  }): Promise<SignIn>;
-  attemptSecondFactor(options: {
-    strategy: "email_code";
-    code: string;
-  }): Promise<SignIn>;
-};
+type Factor = Extract<
+  NonNullable<SignIn["supportedSecondFactors"]>[number],
+  { strategy: "email_code" | "phone_code" | "totp" | "backup_code" }
+>;
 
 export type Step =
   | { type: "entry" }
@@ -99,7 +86,7 @@ async function prepareFactor(signIn: SignIn, factor: Factor) {
       phoneNumberId: factor.phoneNumberId,
     });
   } else if (factor.strategy === "email_code") {
-    await (signIn as SignIn & DeviceVerification).prepareSecondFactor({
+    await signIn.prepareSecondFactor({
       strategy: "email_code",
       emailAddressId: factor.emailAddressId,
     });
@@ -113,7 +100,10 @@ export async function loginStep(signIn: SignIn): Promise<Step> {
   }
   if (status === "needs_new_password") return { type: "new-password" };
   if (status === "needs_second_factor" || status === "needs_client_trust") {
-    const factors: Factor[] = signIn.supportedSecondFactors ?? [];
+    const factors = (signIn.supportedSecondFactors ?? []).filter(
+      (f): f is Factor =>
+        ["totp", "email_code", "phone_code", "backup_code"].includes(f.strategy),
+    );
     const factor =
       factors.find((f) => f.strategy === "totp") ??
       factors.find(
@@ -212,14 +202,7 @@ export async function submitAuth(
       return loginStep(await signIn.resetPassword({ password }));
     case "second-factor": {
       const { strategy } = step.factor;
-      const result =
-        strategy === "email_code"
-          ? await (signIn as SignIn & DeviceVerification).attemptSecondFactor({
-              strategy,
-              code,
-            })
-          : await signIn.attemptSecondFactor({ strategy, code });
-      return loginStep(result);
+      return loginStep(await signIn.attemptSecondFactor({ strategy, code }));
     }
     case "complete":
       return step;

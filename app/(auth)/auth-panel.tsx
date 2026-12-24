@@ -2,7 +2,7 @@
 
 import { ClerkFailed, ClerkLoaded, ClerkLoading } from "@clerk/nextjs";
 import { Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 
 function LoadingForm() {
@@ -18,8 +18,11 @@ function LoadingForm() {
 
 export function AuthPanel({ children }: { children: React.ReactNode }) {
   // Clerk may already be loaded before React hydrates the server-rendered page.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
 
   if (!mounted) return <LoadingForm />;
 

@@ -67,6 +67,8 @@ export function useVaultState() {
     }
 
     if (isLoaded && !userId) {
+      // Reset local vault when Clerk reports sign-out (external state sync).
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setVaultBlob(null);
       setVaultSalt(null);
       setCredentials(null);

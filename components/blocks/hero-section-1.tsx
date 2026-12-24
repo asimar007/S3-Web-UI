@@ -2,10 +2,10 @@ import {
   ArrowRight,
   ArrowUpDown,
   FolderTree,
-  Github,
   KeyRound,
   Plus,
 } from "lucide-react";
+import { Github } from "@/components/ui/brand-icons";
 import Link from "next/link";
 import { authRoutes } from "@/lib/routes";
 import { Button } from "@/components/ui/button";

@@ -24,7 +24,7 @@ export default function RootLayout({
         cssLayerName: "components",
         variables: {
           colorPrimary: "#171717",
-          colorText: "#171717",
+          colorForeground: "#171717",
           borderRadius: "6px",
           fontFamily: "var(--font-geist-sans), sans-serif",
         },

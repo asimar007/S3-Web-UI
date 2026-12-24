@@ -28,6 +28,9 @@ function UnlockForm() {
     setUnlocking(true);
     if (!(await unlockVault(password))) {
       setError(true);
+      // Clear PIN and refocus so user can retry immediately
+      setPassword("");
+      setTimeout(() => inputRef.current?.focus(), 50);
     }
     setUnlocking(false);
   };
@@ -41,14 +44,6 @@ function UnlockForm() {
       formRef.current?.requestSubmit();
     }
   }, [password]);
-
-  // Clear PIN and refocus on error so user can retry immediately
-  useEffect(() => {
-    if (error) {
-      setPassword("");
-      setTimeout(() => inputRef.current?.focus(), 50);
-    }
-  }, [error, setPassword]);
 
   return (
     <main className="grid min-h-svh p-5">

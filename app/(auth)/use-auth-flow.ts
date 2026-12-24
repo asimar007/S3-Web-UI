@@ -1,6 +1,7 @@
 "use client";
 
-import { useClerk, useSignIn, useSignUp } from "@clerk/nextjs";
+import { useClerk } from "@clerk/nextjs";
+import { useSignIn, useSignUp } from "@clerk/nextjs/legacy";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { oauthCallbackPath } from "@/lib/routes";

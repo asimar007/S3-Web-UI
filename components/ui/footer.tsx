@@ -1,7 +1,8 @@
 import Link from "next/link";
 
 import { Brand } from "@/components/brand";
-import { Github, Linkedin, Globe, Twitter, MessageCircle } from "lucide-react";
+import { Globe, MessageCircle } from "lucide-react";
+import { Github, Linkedin, XLogo } from "@/components/ui/brand-icons";
 
 export default function FooterSection() {
   return (
@@ -52,7 +53,7 @@ export default function FooterSection() {
           aria-label="X (Twitter)"
           className="text-muted-foreground hover:text-foreground block transition-colors duration-200 p-2 rounded-md hover:bg-muted/50"
         >
-          <Twitter className="size-4" />
+          <XLogo className="size-4" />
         </Link>
         {/* WhatsApp */}
         <Link
