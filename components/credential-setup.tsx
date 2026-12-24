@@ -11,11 +11,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, Check, Lock } from "lucide-react";
+import { Loader2, Lock } from "lucide-react";
 import { useCredentialSetup } from "@/hooks/use-credential-setup";
 
 interface CredentialSetupProps {
-  onSetupComplete: () => void;
+  onSetupComplete?: () => void;
   editing?: boolean;
 }
 
@@ -29,36 +29,23 @@ export default function CredentialSetup({
     confirmVaultPassword,
     loading,
     error,
-    success,
     handleInputChange,
     setVaultPassword,
     setConfirmVaultPassword,
     handleSubmit,
   } = useCredentialSetup({ onSetupComplete });
 
-  if (success) {
-    return (
-      <Card className="w-full max-w-lg p-8 text-center" role="status">
-        <Check className="mx-auto mb-4 size-6 text-terminal-green" />
-        <CardTitle>Credentials saved</CardTitle>
-        <CardDescription className="mt-2">
-          Your AWS keys are encrypted in your vault.
-        </CardDescription>
-      </Card>
-    );
-  }
-
   return (
     <Card className="w-full min-w-0 max-w-lg">
       <CardHeader>
-        <CardTitle className="pr-6">
-          {editing ? "Edit credentials" : "Connect your bucket"}
+        <CardTitle className={editing ? "pr-6" : "text-2xl"}>
+          {editing ? "Edit credentials" : "Bucket credentials"}
         </CardTitle>
-        <CardDescription>
-          {editing
-            ? "Replace your saved bucket and vault PIN."
-            : "Enter the AWS credentials for your S3 bucket."}
-        </CardDescription>
+        {editing && (
+          <CardDescription>
+            Replace your saved bucket and vault PIN.
+          </CardDescription>
+        )}
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">

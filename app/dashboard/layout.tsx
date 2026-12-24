@@ -8,9 +8,10 @@ export default function DashboardLayout({
 }) {
   return (
     <div className="min-h-screen bg-background">
-      <VaultUnlocker />
-      <NavBar />
-      {children}
+      <VaultUnlocker>
+        <NavBar />
+        {children}
+      </VaultUnlocker>
     </div>
   );
 }

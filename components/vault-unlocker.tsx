@@ -3,17 +3,27 @@
 import { useRef, useEffect, useState } from "react";
 import { VaultLogout } from "@/components/account-menu";
 import { useVault } from "@/components/vault-provider";
-import { Lock, ShieldX } from "lucide-react";
+import { Artwork } from "@/components/file-explorer/dashboard/Artwork";
 import { cn } from "@/lib/utils";
 
-export default function VaultUnlocker() {
-  const { isLocked, isLoading, unlockVault } = useVault();
+export default function VaultUnlocker({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const { isLocked, isLoading } = useVault();
+  return isLocked && !isLoading ? <UnlockForm /> : children;
+}
+
+function UnlockForm() {
+  const { unlockVault, bucket } = useVault();
   const [password, setPassword] = useState("");
   const [error, setError] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
 
   const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (unlocking || password.length !== 4) return;
     setError(false);
     setUnlocking(true);
     if (!(await unlockVault(password))) {
@@ -40,21 +50,17 @@ export default function VaultUnlocker() {
     }
   }, [error, setPassword]);
 
-  if (isLoading) return null;
-  if (!isLocked) return null;
-
   return (
-    <div className="fixed inset-0 z-50 grid overflow-y-auto bg-background p-5">
+    <main className="grid min-h-svh p-5">
       <form
         className="panel m-auto w-full max-w-sm p-6 text-center sm:p-8"
         ref={formRef}
         onSubmit={handleUnlock}
       >
-        {error ? (
-          <ShieldX className="mx-auto mb-5" />
-        ) : (
-          <Lock className="mx-auto mb-5" />
-        )}
+        <Artwork locked />
+        <div className="my-4 truncate font-mono text-xs text-muted-foreground">
+          {bucket?.bucketName}
+        </div>
         <h1 className="heading">Unlock vault</h1>
         <p
           className="mt-2 text-sm text-muted-foreground"
@@ -119,6 +125,6 @@ export default function VaultUnlocker() {
         </p>
         <VaultLogout />
       </form>
-    </div>
+    </main>
   );
 }

@@ -4,16 +4,20 @@ import { useState } from "react";
 import { AccountMenu } from "@/components/account-menu";
 import Link from "next/link";
 import { authRoutes, dashboardPath } from "@/lib/routes";
-import { Globe, Loader2, Menu, Settings, X } from "lucide-react";
+import {
+  Database,
+  Globe,
+  KeyRound,
+  LockKeyhole,
+  Loader2,
+  Menu,
+  Settings,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Brand } from "@/components/brand";
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { DropdownMenu } from "radix-ui";
 import CredentialEditModal from "@/components/credential-edit-modal";
 import { useVault } from "@/components/vault-provider";
 
@@ -76,7 +80,7 @@ function LandingNav() {
 }
 
 function AccountNav() {
-  const { credentials } = useVault();
+  const { credentials, bucket, lockVault } = useVault();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [corsLoading, setCorsLoading] = useState(false);
 
@@ -111,44 +115,85 @@ function AccountNav() {
 
   return (
     <>
-      <div className="ml-auto flex items-center gap-2">
+      {credentials && bucket && (
+        <div className="hidden min-w-0 items-center gap-3 sm:flex">
+          <span
+            className="mx-1 h-5 w-px rotate-[20deg] bg-input"
+            aria-hidden="true"
+          />
+          <Database size={15} className="shrink-0 text-muted-foreground" />
+          <span
+            className="truncate text-sm font-[450]"
+            title={bucket.bucketName}
+          >
+            {bucket.bucketName}
+          </span>
+        </div>
+      )}
+      <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
         {credentials && (
           <>
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-label="Set up CORS"
-                    disabled={corsLoading}
-                    onClick={handleCorsSetup}
-                  >
-                    {corsLoading ? (
-                      <Loader2 size={16} className="animate-spin" />
-                    ) : (
-                      <Globe size={16} />
-                    )}
-                    <span className="hidden sm:inline">
-                      {corsLoading ? "Setting up…" : "Set up CORS"}
-                    </span>
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent className="max-w-60" side="bottom">
-                  Allow your browser to upload and download files directly from
-                  this bucket.
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
-              aria-label="Edit credentials"
-              onClick={() => setIsEditModalOpen(true)}
+              className="px-2 text-charcoal"
+              title="Lock vault"
+              aria-label="Lock vault"
+              onClick={lockVault}
             >
-              <Settings size={16} />
-              <span className="hidden sm:inline">Edit credentials</span>
+              <LockKeyhole size={16} />
+              <span className="hidden sm:inline">Lock vault</span>
             </Button>
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-9"
+                  aria-label="Bucket settings"
+                  title="Bucket settings"
+                >
+                  {corsLoading ? (
+                    <Loader2 size={17} className="animate-spin" />
+                  ) : (
+                    <Settings size={17} />
+                  )}
+                </Button>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content
+                  align="end"
+                  sideOffset={10}
+                  collisionPadding={12}
+                  className="panel z-40 w-64 p-1.5 text-sm"
+                >
+                  <DropdownMenu.Label className="stamp truncate px-3 py-2 text-muted-foreground">
+                    {bucket?.bucketName}
+                  </DropdownMenu.Label>
+                  <DropdownMenu.Item
+                    className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 outline-none data-[highlighted]:bg-muted"
+                    onSelect={() => setIsEditModalOpen(true)}
+                  >
+                    <KeyRound size={16} />
+                    Edit credentials
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item
+                    className="flex cursor-pointer items-start gap-3 rounded-md px-3 py-2.5 outline-none data-[disabled]:opacity-50 data-[highlighted]:bg-muted"
+                    disabled={corsLoading}
+                    onSelect={handleCorsSetup}
+                  >
+                    <Globe size={16} className="mt-0.5 shrink-0" />
+                    <span>
+                      Set up CORS
+                      <span className="mt-1 block text-xs text-muted-foreground">
+                        Allow direct uploads and downloads from this browser.
+                      </span>
+                    </span>
+                  </DropdownMenu.Item>
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
+            <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
           </>
         )}
         <AccountMenu />
@@ -164,8 +209,12 @@ function AccountNav() {
 
 export default function NavBar({ landing = false }: { landing?: boolean }) {
   return (
-    <header className="sticky top-0 z-20 bg-background/90 backdrop-blur-xl">
-      <nav className="page-width flex h-16 items-center gap-2 md:gap-10">
+    <header
+      className={`sticky top-0 z-20 backdrop-blur-xl ${landing ? "bg-background/90" : "border-b bg-card/95"}`}
+    >
+      <nav
+        className={`page-width flex h-16 items-center gap-2 ${landing ? "md:gap-10" : "sm:gap-4 [&>a]:shrink-0"}`}
+      >
         <Brand href={landing ? "/" : dashboardPath} />
         {landing ? <LandingNav /> : <AccountNav />}
       </nav>

@@ -15,7 +15,6 @@ export function useVaultState() {
   const [vaultBlob, setVaultBlob] = useState<string | null>(null);
   const [vaultSalt, setVaultSalt] = useState<string | null>(null);
   const [bucket, setBucket] = useState<BucketConfig | null>(null);
-  const [hasCredentials, setHasCredentials] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   const { isLoaded, userId } = useAuth();
@@ -31,7 +30,6 @@ export function useVaultState() {
         const res = await fetch("/api/user/credentials");
         if (res.ok) {
           const data = await res.json();
-          setHasCredentials(true);
           setBucket({
             bucketName: data.bucketName,
             awsRegion: data.awsRegion,
@@ -73,7 +71,6 @@ export function useVaultState() {
       setVaultSalt(null);
       setCredentials(null);
       setBucket(null);
-      setHasCredentials(false);
       sessionStorage.removeItem("vault_password");
     }
 
@@ -81,6 +78,19 @@ export function useVaultState() {
   }, [isLoaded, userId]);
 
   const isLocked = !!vaultBlob && !credentials;
+
+  function rememberPin(password: string) {
+    try {
+      sessionStorage.setItem("vault_password", password);
+    } catch {
+      // Storage can be disabled. Ask for the PIN again on reload.
+    }
+  }
+
+  function lockVault() {
+    setCredentials(null);
+    sessionStorage.removeItem("vault_password");
+  }
 
   const unlockVault = async (password: string) => {
     if (!vaultBlob || !vaultSalt) return false;
@@ -92,7 +102,7 @@ export function useVaultState() {
           accessKeyId: data.awsAccessKeyId,
           secretAccessKey: data.awsSecretAccessKey,
         });
-        sessionStorage.setItem("vault_password", password);
+        rememberPin(password);
         return true;
       }
       return false;
@@ -108,18 +118,25 @@ export function useVaultState() {
     blob: string,
     salt: string,
     config: BucketConfig,
+    savedCredentials: AWSCredentials,
+    password: string,
   ) => {
     setVaultBlob(blob);
     setVaultSalt(salt);
     setBucket(config);
+    // Activate the newly saved keys together with their bucket. The previous
+    // render's unlockVault still closes over the old encrypted blob.
+    setCredentials(savedCredentials);
+    rememberPin(password);
   };
 
   return {
     isLocked,
     credentials,
     unlockVault,
+    lockVault,
     setVaultData,
-    hasCredentials,
+    hasCredentials: bucket !== null,
     bucket,
     isLoading,
   };

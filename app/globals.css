@@ -171,3 +171,29 @@
     }
   }
 }
+
+@layer components {
+  .object-row {
+    --object-indent: 10px;
+    grid-template-columns: minmax(0, 1fr) 64px;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  @media (min-width: 640px) {
+    .object-row {
+      --object-indent: 16px;
+      grid-template-columns: minmax(0, 1fr) 14% minmax(180px, 26%) 64px;
+      padding: 12px 20px;
+      gap: 12px;
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .object-row {
+      --object-indent: 20px;
+      padding-inline: 24px;
+    }
+  }
+}

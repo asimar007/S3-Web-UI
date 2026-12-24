@@ -14,6 +14,7 @@ export const GET = withS3(async (request, { client, bucketName }) => {
   );
 
   return NextResponse.json({
+    truncated: !!result.IsTruncated,
     files: (result.Contents ?? []).map((e) => ({
       Key: e.Key,
       Size: e.Size,

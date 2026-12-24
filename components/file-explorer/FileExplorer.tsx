@@ -4,16 +4,16 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2 } from "lucide-react";
+
 import { useVault } from "@/components/vault-provider";
-import { ExplorerView } from "./ExplorerView";
+import { DashboardExplorer } from "./dashboard/DashboardExplorer";
 import { S3Response } from "./types";
-import { formatFileSize } from "./utils";
 
 // Older listings can omit files when a prefix contains only subfolders.
 function normalizeListing(listing: Partial<S3Response> | null): S3Response {
   return {
     files: Array.isArray(listing?.files) ? listing.files : [],
+    truncated: listing?.truncated === true,
     folders: Array.isArray(listing?.folders) ? listing.folders : [],
   };
 }
@@ -30,7 +30,7 @@ export default function FileExplorer() {
   );
   const [loadingFolders, setLoadingFolders] = useState<Set<string>>(new Set());
   const [uploadingFiles, setUploadingFiles] = useState<Set<string>>(new Set());
-  const [deletingFiles, setDeletingFiles] = useState<Set<string>>(new Set());
+
   const [downloadingFiles, setDownloadingFiles] = useState<Set<string>>(
     new Set(),
   );
@@ -58,46 +58,68 @@ export default function FileExplorer() {
     });
   };
 
-  // Mutations revalidate in the background: flipping `loading` here would
-  // unmount the whole list and read as a page reload.
-  const fetchObjects = async ({ silent = false } = {}) => {
-    if (!credentials) return;
+  async function readListing(prefix = "") {
+    const suffix = prefix ? `?prefix=${encodeURIComponent(prefix)}` : "";
+    const response = await authenticatedFetch(`/api/objects${suffix}`);
+    const result = await response.json();
+    if (!response.ok)
+      throw new Error(result.error || "Could not load bucket contents");
+    return normalizeListing(result);
+  }
+
+  async function fetchObjects({ silent = false } = {}) {
     if (!silent) setLoading(true);
     setError(null);
-    const response = await authenticatedFetch("/api/objects");
-    if (!response.ok) {
-      const errorData = await response.json();
-      if (!silent) {
-        setError(errorData.error || "Failed to fetch objects");
-        setData({ files: [], folders: [] });
-      }
-      setLoading(false);
+    try {
+      setData(await readListing());
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Could not load bucket contents";
+      if (silent) toast.error(message);
+      else setError(message);
+    } finally {
+      if (!silent) setLoading(false);
+    }
+  }
+
+  async function fetchFolderContents(folderPath: string, force = false) {
+    if (
+      !force &&
+      (folderContents.has(folderPath) || loadingFolders.has(folderPath))
+    )
       return;
+    setLoadingFolders((prev) => new Set(prev).add(folderPath));
+    try {
+      const listing = await readListing(folderPath);
+      setFolderContents((prev) => new Map(prev).set(folderPath, listing));
+    } catch {
+      toast.error(`Could not load ${folderPath}`);
+      if (!force)
+        setExpandedFolders((prev) => {
+          const next = new Set(prev);
+          next.delete(folderPath);
+          return next;
+        });
+    } finally {
+      setLoadingFolders((prev) => {
+        const next = new Set(prev);
+        next.delete(folderPath);
+        return next;
+      });
     }
-    setData(normalizeListing(await response.json()));
-    setLoading(false);
-  };
+  }
 
-  const fetchFolderContents = async (folderPath: string, force = false) => {
-    if (!credentials) return;
-    if (!force && folderContents.has(folderPath)) return;
-
-    if (!force) {
-      setLoadingFolders((prev) => new Set(prev).add(folderPath));
-    }
-    const response = await authenticatedFetch(
-      `/api/objects?prefix=${encodeURIComponent(folderPath)}`,
+  async function refreshListing() {
+    setFolderContents(
+      (prev) => new Map([...prev].filter(([key]) => expandedFolders.has(key))),
     );
-    if (response.ok) {
-      const result = normalizeListing(await response.json());
-      setFolderContents((prev) => new Map(prev).set(folderPath, result));
-    }
-    setLoadingFolders((prev) => {
-      const newSet = new Set(prev);
-      newSet.delete(folderPath);
-      return newSet;
-    });
-  };
+    await Promise.all([
+      fetchObjects({ silent: true }),
+      ...Array.from(expandedFolders, (key) => fetchFolderContents(key, true)),
+    ]);
+  }
 
   /** Applies a local edit to whichever listing owns `prefix` ("" is the root). */
   const patchScope = (
@@ -125,35 +147,14 @@ export default function FileExplorer() {
     if (expandedFolders.has(folderPath)) {
       setExpandedFolders((prev) => {
         const newSet = new Set(prev);
-        newSet.delete(folderPath);
+        for (const key of prev)
+          if (key.startsWith(folderPath)) newSet.delete(key);
         return newSet;
       });
     } else {
       setExpandedFolders((prev) => new Set(prev).add(folderPath));
       await fetchFolderContents(folderPath);
     }
-  };
-
-  const calculateFolderSize = (folderPath: string): number => {
-    const contents = folderContents.get(folderPath);
-    if (!contents) return 0;
-
-    const fileSize = contents.files
-      .filter((file) => file.Size > 0)
-      .reduce((total, file) => total + file.Size, 0);
-
-    const nestedFolderSize = contents.folders.reduce(
-      (total, nestedFolder) => total + calculateFolderSize(nestedFolder),
-      0,
-    );
-
-    return fileSize + nestedFolderSize;
-  };
-
-  const getFolderDisplaySize = (folderPath: string): string => {
-    if (!folderContents.get(folderPath)) return "—";
-    const totalSize = calculateFolderSize(folderPath);
-    return totalSize > 0 ? formatFileSize(totalSize) : "—";
   };
 
   const handleFileUpload = async (folderPath: string, file: File) => {
@@ -245,7 +246,6 @@ export default function FileExplorer() {
   const handleFileDelete = async (fileKey: string) => {
     if (!credentials) return;
     const prefix = fileKey.substring(0, fileKey.lastIndexOf("/") + 1);
-    setDeletingFiles((prev) => new Set(prev).add(fileKey));
 
     // Drop the row now; a failed request puts it back via revalidate below.
     patchScope(prefix, (scope) => ({
@@ -270,12 +270,6 @@ export default function FileExplorer() {
       console.error(error);
       toast.error("Could not delete that file");
       await revalidate(prefix);
-    } finally {
-      setDeletingFiles((prev) => {
-        const newSet = new Set(prev);
-        newSet.delete(fileKey);
-        return newSet;
-      });
     }
   };
 
@@ -330,10 +324,24 @@ export default function FileExplorer() {
     }
   };
 
+  if (!bucket) return null;
   if (loading) {
     return (
-      <div className="flex items-center justify-center p-8">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div role="status" className="space-y-8 motion-safe:animate-pulse">
+        <span className="sr-only">Loading bucket contents</span>
+        <div className="h-12 w-52 rounded-md bg-accent" />
+        <div className="grid gap-6 lg:grid-cols-[1fr_292px]">
+          <div className="panel divide-y">
+            {Array.from({ length: 7 }, (_, i) => (
+              <div key={i} className="p-5">
+                <div className="h-4 w-1/3 rounded bg-muted" />
+              </div>
+            ))}
+          </div>
+          <div className="panel hidden p-5 lg:block">
+            <div className="h-44 rounded-md bg-muted" />
+          </div>
+        </div>
       </div>
     );
   }
@@ -354,13 +362,12 @@ export default function FileExplorer() {
   }
 
   return (
-    <ExplorerView
+    <DashboardExplorer
       bucket={bucket}
       data={data}
       expandedFolders={expandedFolders}
       folderContents={folderContents}
       loadingFolders={loadingFolders}
-      deletingFiles={deletingFiles}
       downloadingFiles={downloadingFiles}
       uploadingFiles={uploadingFiles}
       onToggle={toggleFolder}
@@ -368,7 +375,7 @@ export default function FileExplorer() {
       onDownload={handleFileDownload}
       onDelete={handleFileDelete}
       onCreateFolder={handleCreateFolder}
-      getFolderDisplaySize={getFolderDisplaySize}
+      onRefresh={refreshListing}
     />
   );
 }

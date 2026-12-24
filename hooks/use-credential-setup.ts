@@ -1,24 +1,27 @@
 "use client";
 
+import { useUser } from "@clerk/nextjs";
 import { useState } from "react";
+import { toast } from "sonner";
 import { encryptVault } from "@/lib/crypto-client";
 import { useVault } from "@/components/vault-provider";
 
 interface UseCredentialSetupProps {
-  onSetupComplete: () => void;
+  onSetupComplete?: () => void;
 }
 
 export function useCredentialSetup({
   onSetupComplete,
 }: UseCredentialSetupProps) {
-  const { setVaultData, unlockVault } = useVault();
+  const { setVaultData, bucket } = useVault();
+  const { user } = useUser();
 
   const [formData, setFormData] = useState({
     awsAccessKeyId: "",
     awsSecretAccessKey: "",
-    awsRegion: "ap-south-1",
-    bucketName: "",
-    email: "",
+    awsRegion: bucket?.awsRegion ?? "ap-south-1",
+    bucketName: bucket?.bucketName ?? "",
+    email: user?.primaryEmailAddress?.emailAddress ?? "",
   });
 
   const [vaultPassword, setVaultPassword] = useState("");
@@ -26,7 +29,6 @@ export function useCredentialSetup({
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
 
   const handleInputChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -85,13 +87,24 @@ export function useCredentialSetup({
       }
 
       // Update context and unlock
-      setVaultData(encryptedBlob, vaultSalt, {
-        bucketName: formData.bucketName,
-        awsRegion: formData.awsRegion,
-      });
-      await unlockVault(vaultPassword);
+      setVaultData(
+        encryptedBlob,
+        vaultSalt,
+        {
+          bucketName: formData.bucketName,
+          awsRegion: formData.awsRegion,
+        },
+        {
+          accessKeyId: formData.awsAccessKeyId,
+          secretAccessKey: formData.awsSecretAccessKey,
+        },
+        vaultPassword,
+      );
 
-      // 3. Auto-configure CORS (Optional but helpful)
+      onSetupComplete?.();
+      toast.success("Credentials saved to your vault");
+
+      // A CORS failure should not block browsing the bucket.
       try {
         const corsResponse = await fetch("/api/cors-setup", {
           method: "POST",
@@ -101,24 +114,12 @@ export function useCredentialSetup({
           },
         });
 
-        if (corsResponse.ok) {
-          console.log(
-            "CORS configured automatically for bucket:",
-            formData.bucketName,
-          );
-        } else {
-          console.warn(
-            "CORS setup failed, but credentials were saved successfully",
-          );
-        }
-      } catch (corsError) {
-        console.warn("CORS auto-setup failed:", corsError);
+        if (!corsResponse.ok) throw new Error("CORS setup failed");
+      } catch {
+        toast.warning(
+          "Couldn’t configure uploads. Retry CORS setup in bucket settings.",
+        );
       }
-
-      setSuccess(true);
-      setTimeout(() => {
-        onSetupComplete();
-      }, 2000);
     } catch (err) {
       console.error(err);
       setError(err instanceof Error ? err.message : "An error occurred");
@@ -133,7 +134,6 @@ export function useCredentialSetup({
     confirmVaultPassword,
     loading,
     error,
-    success,
     handleInputChange,
     setVaultPassword,
     setConfirmVaultPassword,
